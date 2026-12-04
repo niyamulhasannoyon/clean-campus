@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <!-- Clean Campus rounded badge centered inside Android 12+ splash safe circle -->
+    <group
+        android:translateX="80"
+        android:translateY="80"
+        android:scaleX="0.25"
+        android:scaleY="0.25">
+        <path android:pathData="M112,0 H400 A112,112 0 0,1 512,112 V400 A112,112 0 0,1 400,512 H112 A112,112 0 0,1 0,400 V112 A112,112 0 0,1 112,0 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:endX="512"
+                    android:endY="512"
+                    android:startX="0"
+                    android:startY="0"
+                    android:type="linear">
+                    <item
+                        android:color="#14532D"
+                        android:offset="0.0" />
+                    <item
+                        android:color="#056644"
+                        android:offset="1.0" />
+                </gradient>
+            </aapt:attr>
+        </path>
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M256,104 L380,152 V244 C380,326 326,386 256,410 C186,386 132,326 132,244 V152 Z"
+            android:strokeWidth="26"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#6EE7B7"
+            android:pathData="M258,152 C304,152 332,180 330,214 C286,214 258,188 258,152 Z" />
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M198,266 L240,308 L322,218"
+            android:strokeWidth="32"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

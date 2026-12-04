@@ -1,0 +1,140 @@
+import { NextRequest } from "next/server";
+import { z } from "zod";
+import {
+  errorResponse,
+  getErrorMessage,
+  successResponse,
+  validationErrorResponse,
+} from "@/lib/api-response";
+import { prisma } from "@/lib/db";
+import { fullReportInclude, serializeCleaningReport } from "@/lib/post-serializer";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
+import { authenticateRequest } from "@/lib/server-auth";
+
+const patchReportSchema = z.object({
+  status: z.enum(["CANCELLED"]),
+});
+
+export async function GET(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await authenticateRequest(request);
+  if (auth.error) return auth.error;
+
+  const { id } = await context.params;
+  try {
+    const report = await prisma.cleaningReport.findUnique({
+      where: { id },
+      include: fullReportInclude,
+    });
+    if (!report) {
+      return errorResponse("NOT_FOUND", "Cleaning report not found.", 404);
+    }
+
+    if (
+      report.isHidden &&
+      auth.user.role !== "ADMIN" &&
+      report.reporterId !== auth.user.id
+    ) {
+      return errorResponse("NOT_FOUND", "Cleaning report not found.", 404);
+    }
+
+    return successResponse({
+      report: serializeCleaningReport(report, {
+        userId: auth.user.id,
+        role: auth.user.role,
+      }),
+    });
+  } catch (error) {
+    console.error("Failed to fetch cleaning report:", getErrorMessage(error));
+    return errorResponse(
+      "REPORT_FETCH_FAILED",
+      "Unable to load cleaning report.",
+      500,
+    );
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const auth = await authenticateRequest(request);
+  if (auth.error) return auth.error;
+
+  if (auth.rawUser.isSuspended) {
+    return errorResponse(
+      "ACCOUNT_SUSPENDED",
+      "Your account is currently suspended in read-only mode.",
+      403,
+    );
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("INVALID_JSON", "Request body must be valid JSON.", 400);
+  }
+
+  const parsed = patchReportSchema.safeParse(body);
+  if (!parsed.success) return validationErrorResponse(parsed.error);
+
+  const { id } = await context.params;
+  try {
+    const existing = await prisma.cleaningReport.findUnique({
+      where: { id },
+      select: { id: true, reporterId: true, status: true },
+    });
+
+    if (!existing) {
+      return errorResponse("NOT_FOUND", "Cleaning report not found.", 404);
+    }
+
+    if (existing.reporterId !== auth.user.id && auth.user.role !== "ADMIN") {
+      return errorResponse(
+        "FORBIDDEN",
+        "Only the reporter can cancel this report.",
+        403,
+      );
+    }
+
+    if (existing.status !== "OPEN") {
+      return errorResponse(
+        "INVALID_STATUS",
+        "Only open reports can be cancelled.",
+        400,
+      );
+    }
+
+    const updated = await prisma.cleaningReport.update({
+      where: { id },
+      data: { status: "CANCELLED" },
+      include: fullReportInclude,
+    });
+
+    publishRealtimeEvent({
+      type: "community:post_updated",
+      payload: { postId: id, status: "CANCELLED" },
+    });
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "reports" },
+    });
+
+    return successResponse({
+      report: serializeCleaningReport(updated, {
+        userId: auth.user.id,
+        role: auth.user.role,
+      }),
+    });
+  } catch (error) {
+    console.error("Failed to update cleaning report:", getErrorMessage(error));
+    return errorResponse(
+      "REPORT_UPDATE_FAILED",
+      "Unable to update cleaning report.",
+      500,
+    );
+  }
+}

@@ -1,0 +1,357 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  MEMBER
+  STAFF
+  ADMIN
+}
+
+enum StaffVerificationStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum StaffShift {
+  MORNING
+  AFTERNOON
+  FULL_DAY
+}
+
+enum IssueCategory {
+  GENERAL_WASTE
+  PLASTIC_BOTTLES
+  FOOD_WASTE
+  OVERFLOWING_BIN
+  WASHROOM_HYGIENE
+  LIQUID_SPILL
+  OTHER
+}
+
+enum UrgencyLevel {
+  LOW
+  NORMAL
+  URGENT
+}
+
+enum ReportStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  REOPENED
+  CANCELLED
+}
+
+enum ZoneType {
+  HALL
+  ACADEMIC
+  ADMINISTRATION
+  COMMON
+}
+
+enum PasswordResetStatus {
+  PENDING
+  HANDLED
+}
+
+enum CommentStatus {
+  VISIBLE
+  HIDDEN
+  DELETED
+}
+
+enum ReportTargetType {
+  POST
+  COMMENT
+}
+
+enum ReportReason {
+  SPAM
+  CONTACT_LEAK
+  INAPPROPRIATE
+  FRAUD_OR_SCAM
+  HARASSMENT
+  MISLEADING
+  OTHER
+}
+
+enum ContentReportStatus {
+  OPEN
+  DISMISSED
+  ACTIONED
+}
+
+enum NotificationType {
+  REPORT_ACCEPTED
+  REPORT_COMPLETED
+  REPORT_REOPENED
+  POST_LIKED
+  COMMENT_ADDED
+  COMMENT_REPLIED
+  STAFF_APPROVED
+  URGENT_ZONE_REPORT
+  MODERATION_WARNING
+}
+
+model CampusZone {
+  id        String           @id @default(cuid())
+  code      String           @unique
+  nameEn    String
+  nameBn    String
+  type      ZoneType
+  isActive  Boolean          @default(true)
+  sortOrder Int              @default(0)
+  reports   CleaningReport[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([type, isActive, sortOrder])
+}
+
+model User {
+  id                 String            @id @default(cuid())
+  fullName           String
+  phone              String            @unique
+  email              String            @unique
+  avatarUrl          String?
+  departmentOrHall   String            @default("Main Campus")
+  studentOrStaffId   String?
+  passwordHash       String
+  role               UserRole
+  ratingAvg          Float             @default(0)
+  ratingCount        Int               @default(0)
+  commentBannedUntil DateTime?
+  isSuspended        Boolean           @default(false)
+  staffProfile       StaffProfile?
+  reportedIssues     CleaningReport[]  @relation("ReporterReports")
+  assignedCleanups   CleaningReport[]  @relation("AssignedStaffReports")
+  ratingsGiven       Rating[]          @relation("RatingsGiven")
+  ratingsReceived    Rating[]          @relation("RatingsReceived")
+  postLikes          PostLike[]
+  postSaves          PostSave[]
+  postComments       PostComment[]
+  commentLikes       CommentLike[]
+  contentReports     ContentReport[]   @relation("ContentReportReporter")
+  notifications      Notification[]    @relation("NotificationRecipient")
+  actedNotifications Notification[]    @relation("NotificationActor")
+  adminAuditLogs     AdminAuditLog[]   @relation("AdminAuditActor")
+  pushDeviceTokens   PushDeviceToken[]
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  @@index([role])
+}
+
+model StaffProfile {
+  id                 String                  @id @default(cuid())
+  userId             String                  @unique
+  employeeCode       String?
+  shift              StaffShift              @default(FULL_DAY)
+  assignedZoneIds    String[]                @default([])
+  verificationStatus StaffVerificationStatus @default(PENDING)
+  approvedAt         DateTime?
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  @@index([verificationStatus])
+}
+
+model CleaningReport {
+  id              String         @id @default(cuid())
+  reporterId      String
+  zoneId          String
+  floor           String
+  spotDetail      String
+  category        IssueCategory
+  urgency         UrgencyLevel   @default(NORMAL)
+  title           String
+  description     String
+  beforePhotos    String[]       @default([])
+  status          ReportStatus   @default(OPEN)
+  isHidden        Boolean        @default(false)
+  assignedStaffId String?
+  acceptedAt      DateTime?
+  afterPhotos     String[]       @default([])
+  completionNote  String?
+  completedAt     DateTime?
+  reopenReason    String?
+  likeCount       Int            @default(0)
+  commentCount    Int            @default(0)
+  reporter        User           @relation("ReporterReports", fields: [reporterId], references: [id], onDelete: Cascade)
+  assignedStaff   User?          @relation("AssignedStaffReports", fields: [assignedStaffId], references: [id], onDelete: SetNull)
+  zone            CampusZone     @relation(fields: [zoneId], references: [id], onDelete: Restrict)
+  ratings         Rating[]
+  likes           PostLike[]
+  saves           PostSave[]
+  comments        PostComment[]
+  notifications   Notification[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  @@index([reporterId, status])
+  @@index([assignedStaffId, status])
+  @@index([zoneId, status])
+  @@index([status, urgency, createdAt])
+  @@index([status, category])
+  @@index([isHidden, status, createdAt])
+  @@index([createdAt])
+}
+
+model Rating {
+  id         String         @id @default(cuid())
+  postId     String
+  fromUserId String
+  toUserId   String
+  score      Int
+  comment    String?
+  post       CleaningReport @relation(fields: [postId], references: [id], onDelete: Cascade)
+  fromUser   User           @relation("RatingsGiven", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser     User           @relation("RatingsReceived", fields: [toUserId], references: [id], onDelete: Cascade)
+  createdAt  DateTime       @default(now())
+
+  @@unique([postId, fromUserId])
+  @@index([toUserId])
+}
+
+model PasswordResetRequest {
+  id         String              @id @default(cuid())
+  identifier String
+  status     PasswordResetStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model StoredAsset {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}
+
+model PostLike {
+  id        String         @id @default(cuid())
+  postId    String
+  userId    String
+  post      CleaningReport @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model PostSave {
+  id        String         @id @default(cuid())
+  postId    String
+  userId    String
+  post      CleaningReport @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@unique([postId, userId])
+  @@index([userId, createdAt])
+}
+
+model PostComment {
+  id            String         @id @default(cuid())
+  postId        String
+  authorId      String
+  parentId      String?
+  body          String
+  status        CommentStatus  @default(VISIBLE)
+  likeCount     Int            @default(0)
+  editedAt      DateTime?
+  createdAt     DateTime       @default(now())
+  post          CleaningReport @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent        PostComment?   @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies       PostComment[]  @relation("CommentReplies")
+  likes         CommentLike[]
+  notifications Notification[]
+
+  @@index([postId, createdAt])
+  @@index([parentId])
+}
+
+model CommentLike {
+  id        String      @id @default(cuid())
+  commentId String
+  userId    String
+  createdAt DateTime    @default(now())
+  comment   PostComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+}
+
+model ContentReport {
+  id         String              @id @default(cuid())
+  targetType ReportTargetType
+  targetId   String
+  reporterId String
+  reason     ReportReason
+  note       String?
+  status     ContentReportStatus @default(OPEN)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  reporter   User                @relation("ContentReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@index([reporterId, targetType, targetId])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  postId    String?
+  commentId String?
+  actorId   String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  post      CleaningReport?  @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment   PostComment?     @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  actor     User?            @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt, createdAt])
+}
+
+model AdminAuditLog {
+  id         String   @id @default(cuid())
+  adminId    String
+  action     String
+  targetType String
+  targetId   String
+  meta       Json?
+  createdAt  DateTime @default(now())
+  admin      User     @relation("AdminAuditActor", fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+}
+
+model PushDeviceToken {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  platform  String   @default("android")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}

@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#F6F4EE" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E1210" media="(prefers-color-scheme: dark)" />
+    <title>Clean Campus — Offline</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --canvas: #f6f4ee;
+        --surface: #ffffff;
+        --recessed: #edeae1;
+        --border: #e2ddd2;
+        --ink: #111613;
+        --ink-secondary: #4e5852;
+        --ink-muted: #69746d;
+        --primary: #14532d;
+        --primary-hover: #0f3f22;
+        --primary-fg: #ffffff;
+        --status-offline-bg: rgba(190, 18, 60, 0.1);
+        --status-offline-fg: #be123c;
+        --status-online-bg: rgba(16, 185, 129, 0.14);
+        --status-online-fg: #047857;
+        --ring: rgba(20, 83, 45, 0.25);
+        --shadow: 0 4px 16px -4px rgba(17, 22, 19, 0.08),
+          0 20px 44px -16px rgba(20, 83, 45, 0.14);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #0e1210;
+          --surface: #151b18;
+          --recessed: #1c2420;
+          --border: #28332d;
+          --ink: #f3f5f2;
+          --ink-secondary: #a7b3ac;
+          --ink-muted: #828e87;
+          --primary: #166534;
+          --primary-hover: #15803d;
+          --primary-fg: #ffffff;
+          --status-offline-bg: rgba(251, 113, 133, 0.14);
+          --status-offline-fg: #fb7185;
+          --status-online-bg: rgba(52, 211, 153, 0.16);
+          --status-online-fg: #34d399;
+          --ring: rgba(52, 211, 153, 0.3);
+          --shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.5),
+            0 24px 52px -14px rgba(0, 0, 0, 0.65);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        background-color: var(--canvas);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Noto Sans Bengali", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: calc(24px + env(safe-area-inset-top, 0px)) 20px
+          calc(24px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .shell {
+        width: 100%;
+        max-width: 390px;
+      }
+
+      .card {
+        background-color: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 24px;
+        padding: 28px 24px 24px;
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .brand-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(20, 83, 45, 0.2);
+      }
+
+      .brand-name {
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .status-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background-color: var(--status-offline-bg);
+        color: var(--status-offline-fg);
+        margin-bottom: 18px;
+        transition: background-color 0.2s ease, color 0.2s ease;
+      }
+
+      .status-pill.is-online {
+        background-color: var(--status-online-bg);
+        color: var(--status-online-fg);
+      }
+
+      .status-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background-color: currentColor;
+        position: relative;
+      }
+
+      .status-dot::after {
+        content: "";
+        position: absolute;
+        inset: -3px;
+        border-radius: 999px;
+        border: 1.5px solid currentColor;
+        opacity: 0.45;
+        animation: pulse 1.8s ease-out infinite;
+      }
+
+      @keyframes pulse {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.65;
+        }
+        100% {
+          transform: scale(1.75);
+          opacity: 0;
+        }
+      }
+
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        line-height: 1.3;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .title-bn {
+        margin: 6px 0 0;
+        font-size: 18px;
+        line-height: 1.45;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .divider {
+        height: 1px;
+        background-color: var(--border);
+        margin: 18px 0;
+      }
+
+      .desc-en {
+        margin: 0;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: var(--ink-secondary);
+      }
+
+      .desc-bn {
+        margin: 6px 0 0;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--ink-muted);
+      }
+
+      .feedback {
+        margin: 16px 0 0;
+        padding: 10px 12px;
+        border-radius: 12px;
+        background-color: var(--recessed);
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--ink-secondary);
+        display: none;
+      }
+
+      .feedback.visible {
+        display: block;
+      }
+
+      .retry-btn {
+        margin-top: 22px;
+        width: 100%;
+        min-height: 54px;
+        border: none;
+        border-radius: 16px;
+        padding: 12px 18px;
+        background-color: var(--primary);
+        color: var(--primary-fg);
+        font-family: inherit;
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        transition: transform 0.12s ease, background-color 0.15s ease,
+          opacity 0.15s ease;
+        box-shadow: 0 6px 18px -6px rgba(20, 83, 45, 0.45);
+      }
+
+      .retry-btn:hover:not(:disabled) {
+        background-color: var(--primary-hover);
+      }
+
+      .retry-btn:active:not(:disabled) {
+        transform: scale(0.985);
+      }
+
+      .retry-btn:focus-visible {
+        outline: 3px solid var(--ring);
+        outline-offset: 2px;
+      }
+
+      .retry-btn:disabled {
+        opacity: 0.78;
+        cursor: wait;
+      }
+
+      .btn-label {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        line-height: 1.25;
+      }
+
+      .btn-label-bn {
+        font-size: 12.5px;
+        font-weight: 600;
+        opacity: 0.92;
+        margin-top: 2px;
+      }
+
+      .spinner {
+        width: 18px;
+        height: 18px;
+        border: 2.5px solid rgba(255, 255, 255, 0.35);
+        border-top-color: #ffffff;
+        border-radius: 50%;
+        animation: spin 0.75s linear infinite;
+        display: none;
+        flex-shrink: 0;
+      }
+
+      .retry-btn.is-loading .spinner {
+        display: inline-block;
+      }
+
+      .retry-btn.is-loading .refresh-icon {
+        display: none;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .footer-note {
+        margin-top: 14px;
+        text-align: center;
+        font-size: 11.5px;
+        color: var(--ink-muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="shell">
+      <section class="card" aria-labelledby="offline-heading">
+        <div class="brand">
+          <svg
+            class="brand-icon"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 512 512"
+            fill="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient
+                id="cleancampus-bg"
+                x1="0"
+                y1="0"
+                x2="512"
+                y2="512"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stop-color="#14532D" />
+                <stop offset="100%" stop-color="#056644" />
+              </linearGradient>
+            </defs>
+            <rect width="512" height="512" rx="112" fill="url(#cleancampus-bg)" />
+            <path
+              d="M256 104 L380 152 V244 C380 326 326 386 256 410 C186 386 132 326 132 244 V152 Z"
+              stroke="#FFFFFF"
+              stroke-width="26"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M258 152 C304 152 332 180 330 214 C286 214 258 188 258 152 Z"
+              fill="#6EE7B7"
+            />
+            <path
+              d="M198 266 L240 308 L322 218"
+              stroke="#FFFFFF"
+              stroke-width="32"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <span class="brand-name">Clean Campus</span>
+        </div>
+
+        <div id="status-pill" class="status-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Offline · সংযোগ বিচ্ছিন্ন</span>
+        </div>
+
+        <h1 id="offline-heading">No internet connection</h1>
+        <p class="title-bn" lang="bn">ইন্টারনেট সংযোগ নেই</p>
+
+        <div class="divider" aria-hidden="true"></div>
+
+        <p class="desc-en">
+          Check your Wi-Fi or mobile data connection, then tap below to return to
+          Clean Campus.
+        </p>
+        <p class="desc-bn" lang="bn">
+          আপনার ওয়াই-ফাই বা মোবাইল ডেটা সংযোগ পরীক্ষা করে নিচের বাটনে ট্যাপ
+          করুন।
+        </p>
+
+        <p id="feedback" class="feedback" aria-live="polite"></p>
+
+        <button id="retry-btn" class="retry-btn" type="button">
+          <svg
+            class="refresh-icon"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+          <span class="spinner" aria-hidden="true"></span>
+          <span class="btn-label">
+            <span>Retry Connection</span>
+            <span class="btn-label-bn" lang="bn">আবার চেষ্টা করুন</span>
+          </span>
+        </button>
+      </section>
+
+      <p class="footer-note">Clean Campus · Campus Cleanliness &amp; Dispatch</p>
+    </main>
+
+    <script>
+      (function () {
+        var FALLBACK_SERVER_URL = "https://cleancampus.vercel.app";
+        var STORAGE_KEY = "cleancampus_server_url";
+
+        var retryBtn = document.getElementById("retry-btn");
+        var statusPill = document.getElementById("status-pill");
+        var statusText = document.getElementById("status-text");
+        var feedback = document.getElementById("feedback");
+
+        var isRetrying = false;
+        var autoRetriedOnOnline = false;
+
+        try {
+          if (
+            window.Capacitor &&
+            window.Capacitor.Plugins &&
+            window.Capacitor.Plugins.SplashScreen &&
+            typeof window.Capacitor.Plugins.SplashScreen.hide === "function"
+          ) {
+            window.Capacitor.Plugins.SplashScreen.hide();
+          }
+        } catch (e) {}
+
+        function isRemoteUrl(candidate) {
+          if (!candidate || typeof candidate !== "string") return false;
+          try {
+            var parsed = new URL(candidate);
+            if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+              return false;
+            }
+            var isCapacitorLocalShell =
+              (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1") &&
+              !parsed.port;
+            return !isCapacitorLocalShell;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        function resolveTargetUrl() {
+          try {
+            var params = new URLSearchParams(window.location.search);
+            var paramUrl = params.get("url") || params.get("target");
+            if (isRemoteUrl(paramUrl)) {
+              localStorage.setItem(STORAGE_KEY, paramUrl);
+              return paramUrl;
+            }
+          } catch (e) {}
+
+          try {
+            if (isRemoteUrl(document.referrer)) {
+              localStorage.setItem(STORAGE_KEY, document.referrer);
+              return document.referrer;
+            }
+          } catch (e) {}
+
+          try {
+            var stored = localStorage.getItem(STORAGE_KEY);
+            if (isRemoteUrl(stored)) {
+              return stored;
+            }
+          } catch (e) {}
+
+          return FALLBACK_SERVER_URL;
+        }
+
+        function setStatus(online) {
+          if (online) {
+            statusPill.classList.add("is-online");
+            statusText.textContent = "Back online · সংযোগ ফিরেছে";
+          } else {
+            statusPill.classList.remove("is-online");
+            statusText.textContent = "Offline · সংযোগ বিচ্ছিন্ন";
+          }
+        }
+
+        function showFeedback(message) {
+          if (!message) {
+            feedback.classList.remove("visible");
+            feedback.textContent = "";
+            return;
+          }
+          feedback.textContent = message;
+          feedback.classList.add("visible");
+        }
+
+        function setLoading(loading) {
+          isRetrying = loading;
+          retryBtn.disabled = loading;
+          retryBtn.classList.toggle("is-loading", loading);
+        }
+
+        function navigateToLiveApp(targetUrl) {
+          if (isRemoteUrl(window.location.href)) {
+            window.location.reload();
+          } else {
+            window.location.replace(targetUrl);
+          }
+        }
+
+        function checkServerReachable(targetUrl) {
+          if (typeof fetch !== "function") {
+            return Promise.resolve(navigator.onLine !== false);
+          }
+
+          var controller =
+            typeof AbortController === "function" ? new AbortController() : null;
+          var timerId = setTimeout(function () {
+            if (controller) controller.abort();
+          }, 4500);
+
+          var probeUrl = targetUrl;
+          try {
+            var parsed = new URL(targetUrl);
+            probeUrl = parsed.origin + "/?_ping=" + Date.now();
+          } catch (e) {}
+
+          return fetch(probeUrl, {
+            method: "HEAD",
+            mode: "no-cors",
+            cache: "no-store",
+            signal: controller ? controller.signal : undefined,
+          })
+            .then(function () {
+              clearTimeout(timerId);
+              return true;
+            })
+            .catch(function () {
+              clearTimeout(timerId);
+              return false;
+            });
+        }
+
+        function attemptRetry(isAuto) {
+          if (isRetrying) return;
+          var targetUrl = resolveTargetUrl();
+
+          setLoading(true);
+          showFeedback("");
+
+          if (navigator.onLine === false) {
+            setStatus(false);
+            setTimeout(function () {
+              setLoading(false);
+              showFeedback(
+                "Still offline. Please enable Wi-Fi or mobile data. · এখনো ইন্টারনেট সংযোগ নেই।",
+              );
+            }, 350);
+            return;
+          }
+
+          checkServerReachable(targetUrl).then(function (reachable) {
+            if (reachable) {
+              setStatus(true);
+              navigateToLiveApp(targetUrl);
+              return;
+            }
+
+            setStatus(false);
+            setLoading(false);
+            if (!isAuto) {
+              showFeedback(
+                "Could not reach Clean Campus right now. Please check your connection and try again. · সার্ভারের সাথে সংযোগ করা যায়নি।",
+              );
+            }
+          });
+        }
+
+        setStatus(navigator.onLine === true);
+
+        retryBtn.addEventListener("click", function () {
+          autoRetriedOnOnline = false;
+          attemptRetry(false);
+        });
+
+        window.addEventListener("online", function () {
+          setStatus(true);
+          if (!autoRetriedOnOnline) {
+            autoRetriedOnOnline = true;
+            attemptRetry(true);
+          }
+        });
+
+        window.addEventListener("offline", function () {
+          setStatus(false);
+          setLoading(false);
+        });
+      })();
+    </script>
+  </body>
+</html>

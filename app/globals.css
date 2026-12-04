@@ -1,0 +1,601 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "SolaimanLipi";
+  src:
+    url("/fonts/SolaimanLipi.woff2") format("woff2"),
+    url("/fonts/SolaimanLipi.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --font-bengali: "SolaimanLipi", var(--font-hind-siliguri), sans-serif;
+  --ease-eco: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --bg-canvas: #f6f4ee;
+  --bg-surface: #ffffff;
+  --bg-recessed: #edeae1;
+  --border-hairline: #e2ddd2;
+  --text-primary: #111613;
+  --text-secondary: #4e5852;
+  --text-muted: #69746d;
+  --accent-primary: #14532d;
+  --accent-primary-hover: #0f3f22;
+  --accent-primary-fg: #ffffff;
+  --accent-emerald: #10b981;
+  --accent-ink: #14532d;
+  --accent-ochre: #b45309;
+  --accent-danger: #be123c;
+  --accent-glow: rgba(20, 83, 45, 0.22);
+  --gradient-hero: linear-gradient(135deg, #14532d 0%, #0f6b47 52%, #059669 100%);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --glass-border: rgba(20, 83, 45, 0.14);
+  --ring-focus: rgba(20, 83, 45, 0.28);
+  --surface-shadow: 0 1px 2px rgba(17, 22, 19, 0.04), 0 8px 24px -12px rgba(17, 22, 19, 0.08);
+  --shadow-soft: 0 2px 6px -1px rgba(17, 22, 19, 0.05), 0 12px 28px -10px rgba(17, 22, 19, 0.08);
+  --shadow-elevated: 0 4px 12px -2px rgba(17, 22, 19, 0.06), 0 24px 48px -16px rgba(20, 83, 45, 0.16);
+  --shadow-glow: 0 8px 28px -6px var(--accent-glow);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #0e1210;
+  --bg-surface: #151b18;
+  --bg-recessed: #1c2420;
+  --border-hairline: #28332d;
+  --text-primary: #f3f5f2;
+  --text-secondary: #a7b3ac;
+  --text-muted: #828e87;
+  --accent-primary: #166534;
+  --accent-primary-hover: #15803d;
+  --accent-primary-fg: #ffffff;
+  --accent-emerald: #34d399;
+  --accent-ink: #34d399;
+  --accent-ochre: #f59e0b;
+  --accent-danger: #fb7185;
+  --accent-glow: rgba(52, 211, 153, 0.22);
+  --gradient-hero: linear-gradient(135deg, #0b2e19 0%, #14532d 55%, #047857 100%);
+  --glass-bg: rgba(21, 27, 24, 0.8);
+  --glass-border: rgba(52, 211, 153, 0.18);
+  --ring-focus: rgba(52, 211, 153, 0.32);
+  --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 26px -12px rgba(0, 0, 0, 0.45);
+  --shadow-soft: 0 2px 8px -2px rgba(0, 0, 0, 0.36), 0 14px 32px -12px rgba(0, 0, 0, 0.5);
+  --shadow-elevated: 0 6px 16px -4px rgba(0, 0, 0, 0.45), 0 24px 52px -14px rgba(0, 0, 0, 0.65);
+  --shadow-glow: 0 8px 28px -6px var(--accent-glow);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-jakarta), var(--font-bengali), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-wrap: break-word;
+  overscroll-behavior-y: contain;
+}
+
+html[lang="bn"] body,
+html[data-lang="bn"] body {
+  font-family: var(--font-bengali), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.58;
+}
+
+html[lang="bn"] h1,
+html[lang="bn"] h2,
+html[lang="bn"] h3,
+html[lang="bn"] h4,
+html[lang="bn"] h5,
+html[lang="bn"] h6,
+html[data-lang="bn"] h1,
+html[data-lang="bn"] h2,
+html[data-lang="bn"] h3,
+html[data-lang="bn"] h4,
+html[data-lang="bn"] h5,
+html[data-lang="bn"] h6 {
+  line-height: 1.3;
+  letter-spacing: 0 !important;
+}
+
+::selection {
+  background: rgba(6, 95, 70, 0.12);
+  color: var(--text-primary);
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+button,
+a,
+summary,
+select,
+label,
+input,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.eco-feed-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+input,
+select,
+textarea {
+  color-scheme: inherit;
+  font-size: max(1rem, 1em);
+}
+
+input:user-invalid,
+textarea:user-invalid,
+select:user-invalid {
+  border-color: var(--accent-danger);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(17, 19, 21, 0.45);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog.eco-bottom-sheet[open] {
+  animation: eco-sheet-up 220ms var(--ease-eco) both;
+}
+
+dialog.eco-bottom-sheet[open]::backdrop {
+  animation: eco-fade-in 160ms var(--ease-eco) both;
+}
+
+dialog.eco-lightbox[open] {
+  animation: eco-pop 180ms var(--ease-eco) both;
+}
+
+dialog.eco-lightbox[open]::backdrop {
+  animation: eco-fade-in 160ms var(--ease-eco) both;
+}
+
+.eco-admin-drawer {
+  --drawer-width: min(19rem, 84dvw, calc(100dvw - 24px));
+  --drawer-backdrop: 0;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+.eco-admin-drawer::backdrop {
+  background: #000;
+  opacity: calc(var(--drawer-backdrop) * 0.45);
+}
+
+.eco-admin-drawer-scroller {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--drawer-width) 100%;
+  overflow-x: scroll;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .eco-admin-drawer-scroller {
+    scroll-behavior: smooth;
+  }
+}
+
+.eco-admin-drawer-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.eco-admin-drawer-scroller::after {
+  content: "";
+  scroll-snap-align: end;
+  scroll-initial-target: nearest;
+}
+
+.eco-admin-drawer-sheet {
+  height: 100svh;
+  scroll-snap-align: start;
+  overflow: hidden;
+}
+
+@supports (animation-timeline: scroll()) {
+  .eco-admin-drawer {
+    timeline-scope: --eco-drawer-fade;
+    animation: eco-fade-drawer-backdrop linear both;
+    animation-timeline: --eco-drawer-fade;
+  }
+
+  .eco-admin-drawer-scroller {
+    scroll-timeline: --eco-drawer-fade x;
+  }
+
+  @property --drawer-backdrop {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+  }
+
+  @keyframes eco-fade-drawer-backdrop {
+    0% {
+      --drawer-backdrop: 1;
+    }
+    100% {
+      --drawer-backdrop: 0;
+    }
+  }
+}
+
+@keyframes eco-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes eco-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes eco-heart-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.28);
+  }
+  70% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes eco-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eco-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px);
+  }
+  40% {
+    transform: translateX(5px);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+@keyframes eco-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eco-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes eco-line-expand {
+  from {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes eco-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes eco-float-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+@keyframes eco-blob-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(18px, -14px, 0) scale(1.06);
+  }
+}
+
+@keyframes eco-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+@keyframes eco-check-draw {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes eco-step-forward {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes eco-step-backward {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes eco-skeleton-sweep {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.eco-fade-in {
+  animation: eco-fade-in 140ms var(--ease-eco) both;
+}
+
+.eco-fade-up {
+  animation: eco-fade-up 480ms var(--ease-eco) both;
+}
+
+.eco-line-expand {
+  transform-origin: center;
+  animation: eco-line-expand 520ms var(--ease-eco) both;
+}
+
+.eco-pop {
+  animation: eco-pop 160ms var(--ease-eco) both;
+}
+
+.eco-heart-pop {
+  animation: eco-heart-pop 320ms var(--ease-spring) both;
+}
+
+.eco-shake {
+  animation: eco-shake 260ms var(--ease-eco) both;
+}
+
+.eco-float {
+  animation: eco-float 6.5s ease-in-out infinite;
+}
+
+.eco-float-alt {
+  animation: eco-float-alt 7.5s ease-in-out infinite;
+}
+
+.eco-blob-drift {
+  animation: eco-blob-drift 16s ease-in-out infinite;
+}
+
+.eco-step-forward {
+  animation: eco-step-forward 280ms var(--ease-eco) both;
+}
+
+.eco-step-backward {
+  animation: eco-step-backward 280ms var(--ease-eco) both;
+}
+
+.eco-check-stroke {
+  stroke-dasharray: 36;
+  stroke-dashoffset: 0;
+  animation: eco-check-draw 420ms var(--ease-eco) both;
+}
+
+.eco-btn-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.eco-btn-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.24),
+    transparent
+  );
+  transform: translateX(-120%) skewX(-18deg);
+  pointer-events: none;
+}
+
+.eco-btn-shimmer:hover::after {
+  animation: eco-shimmer 750ms var(--ease-eco);
+}
+
+.eco-skeleton-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.eco-skeleton-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.35),
+    transparent
+  );
+  animation: eco-skeleton-sweep 1.6s ease-in-out infinite;
+}
+
+:root[data-theme="dark"] .eco-skeleton-shimmer::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    transparent
+  );
+}
+
+.eco-hero-gradient-text {
+  background-image: linear-gradient(135deg, #14532d 0%, #059669 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+:root[data-theme="dark"] .eco-hero-gradient-text {
+  background-image: linear-gradient(135deg, #34d399 0%, #6ee7b7 100%);
+}
+
+html[data-tab-hidden="true"] .eco-float,
+html[data-tab-hidden="true"] .eco-float-alt,
+html[data-tab-hidden="true"] .eco-blob-drift,
+html[data-tab-hidden="true"] .eco-pulse-paused {
+  animation-play-state: paused !important;
+}
+
+.eco-floating-input:autofill ~ .eco-floating-label,
+.eco-floating-input:-webkit-autofill ~ .eco-floating-label {
+  top: 0;
+  left: 0.875rem;
+  transform: translateY(-50%);
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  background-color: var(--bg-surface);
+}
+
+@media (max-width: 639px) {
+  .eco-floating-input:autofill ~ .eco-floating-label,
+  .eco-floating-input:-webkit-autofill ~ .eco-floating-label {
+    background-color: var(--bg-canvas);
+  }
+}
+
+.ledger-toast-item {
+  animation: eco-toast-in 180ms var(--ease-eco) both;
+  transition: opacity 160ms var(--ease-eco), transform 160ms var(--ease-eco);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .eco-float,
+  .eco-float-alt,
+  .eco-blob-drift {
+    animation: none !important;
+  }
+}

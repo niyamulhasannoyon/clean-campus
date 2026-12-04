@@ -1,0 +1,204 @@
+name: Release Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths-ignore:
+      - "README.md"
+      - "*.txt"
+      - "docs/**"
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Optional version name override (e.g. 1.1.0)"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build & Release Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync Capacitor Android project
+        env:
+          CAPACITOR_SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://cleancampus.vercel.app' }}
+        run: |
+          echo "CAPACITOR_SERVER_URL=$CAPACITOR_SERVER_URL"
+          npx cap sync android
+
+      - name: Resolve version metadata
+        id: version
+        shell: bash
+        run: |
+          PKG_VERSION=$(node -p "require('./package.json').version")
+          MAJOR_MINOR=$(echo "$PKG_VERSION" | awk -F. '{print $1 "." $2}')
+          INPUT_VER="${{ inputs.version_name }}"
+
+          if [ -n "$INPUT_VER" ]; then
+            VERSION_NAME="${INPUT_VER#v}"
+          elif [ "${{ github.ref_type }}" = "tag" ]; then
+            VERSION_NAME="${GITHUB_REF_NAME#v}"
+          else
+            VERSION_NAME="${MAJOR_MINOR}.${{ github.run_number }}"
+          fi
+
+          VERSION_CODE="${{ github.run_number }}"
+          TAG_NAME="v${VERSION_NAME}"
+
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Resolved release: ${TAG_NAME} (versionCode=${VERSION_CODE})"
+
+      - name: Configure Android signing keystore (if secret provided)
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            KEYSTORE_FILE="${RUNNER_TEMP}/cleancampus-release.keystore"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_FILE"
+            echo "keystore_path=${KEYSTORE_FILE}" >> "$GITHUB_OUTPUT"
+            echo "Keystore decoded for release signing."
+          else
+            echo "keystore_path=" >> "$GITHUB_OUTPUT"
+            echo "No ANDROID_KEYSTORE_BASE64 secret configured; using debug signing fallback."
+          fi
+
+      - name: Configure google-services.json (if secret provided)
+        shell: bash
+        env:
+          GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_B64" | base64 --decode > android/app/google-services.json
+            echo "google-services.json decoded for FCM push notifications."
+          else
+            echo "::notice::GOOGLE_SERVICES_JSON_BASE64 secret not set; skipping google-services.json (FCM disabled in this build)."
+          fi
+
+      - name: Build Android Release APK
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ steps.signing.outputs.keystore_path }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon \
+            -PappVersionCode="${{ steps.version.outputs.version_code }}" \
+            -PappVersionName="${{ steps.version.outputs.version_name }}"
+
+      - name: Prepare release artifacts & metadata
+        id: artifacts
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+          TAG_NAME: ${{ steps.version.outputs.tag_name }}
+          SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://cleancampus.vercel.app' }}
+        run: |
+          mkdir -p release-artifacts
+          APK_SOURCE=$(find android/app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
+          if [ -z "$APK_SOURCE" ] || [ ! -f "$APK_SOURCE" ]; then
+            echo "Error: No release APK produced under android/app/build/outputs/apk/release"
+            exit 1
+          fi
+
+          VERSIONED_NAME="CleanCampus-v${VERSION_NAME}.apk"
+          LATEST_NAME="CleanCampus-latest.apk"
+
+          cp "$APK_SOURCE" "release-artifacts/${VERSIONED_NAME}"
+          cp "$APK_SOURCE" "release-artifacts/${LATEST_NAME}"
+
+          SHA256=$(sha256sum "release-artifacts/${LATEST_NAME}" | awk '{print $1}')
+          SIZE_BYTES=$(stat -c%s "release-artifacts/${LATEST_NAME}")
+          PUBLISHED_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+          COMMIT_MSG=$(git log -1 --pretty=%s)
+
+          VERSIONED_NAME="$VERSIONED_NAME" \
+          LATEST_NAME="$LATEST_NAME" \
+          SIZE_BYTES="$SIZE_BYTES" \
+          SHA256="$SHA256" \
+          PUBLISHED_AT="$PUBLISHED_AT" \
+          COMMIT_MSG="$COMMIT_MSG" \
+          node -e '
+            const fs = require("fs");
+            const payload = {
+              appName: "Clean Campus",
+              appId: "bd.cleancampus.app",
+              versionName: process.env.VERSION_NAME,
+              versionCode: Number(process.env.VERSION_CODE),
+              tagName: process.env.TAG_NAME,
+              fileName: process.env.VERSIONED_NAME,
+              latestAssetName: process.env.LATEST_NAME,
+              sizeBytes: Number(process.env.SIZE_BYTES),
+              sha256: process.env.SHA256,
+              minSdkVersion: 26,
+              serverUrl: process.env.SERVER_URL,
+              commitSha: process.env.GITHUB_SHA,
+              releaseNotes: process.env.COMMIT_MSG,
+              publishedAt: process.env.PUBLISHED_AT,
+            };
+            fs.writeFileSync("release-artifacts/release.json", JSON.stringify(payload, null, 2) + "\n");
+          '
+
+          cat release-artifacts/release.json
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.version.outputs.tag_name }}
+          VERSION_NAME: ${{ steps.version.outputs.version_name }}
+          VERSION_CODE: ${{ steps.version.outputs.version_code }}
+        run: |
+          NOTES=$(printf '%s\n' \
+            "Official Clean Campus Android APK release **v${VERSION_NAME}** (Build ${VERSION_CODE})." \
+            "" \
+            "- **Direct Download**: Available automatically at \`/download\` on the Clean Campus website" \
+            "- **Package ID**: \`bd.cleancampus.app\`" \
+            "- **Minimum Android**: Android 8.0+ (API 26)")
+
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" release-artifacts/* --clobber
+            gh release edit "$TAG_NAME" --latest --title "Clean Campus Android v${VERSION_NAME}" --notes "$NOTES"
+          else
+            gh release create "$TAG_NAME" release-artifacts/* \
+              --latest \
+              --title "Clean Campus Android v${VERSION_NAME}" \
+              --notes "$NOTES"
+          fi

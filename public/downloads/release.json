@@ -1,0 +1,14 @@
+{
+  "appName": "Clean Campus",
+  "appId": "bd.cleancampus.app",
+  "versionName": "1.2.1",
+  "versionCode": 2,
+  "tagName": "v1.2.1",
+  "fileName": "CleanCampus-v1.2.1.apk",
+  "latestAssetName": "CleanCampus-latest.apk",
+  "sizeBytes": 4579143,
+  "sha256": "9aa02298d7ff005b8951ffed40382626e858ed466ed982878f6c3a0c88251aeb",
+  "minSdkVersion": 26,
+  "serverUrl": "https://cleancampus.vercel.app",
+  "publishedAt": "2026-12-04T14:44:24Z"
+}
