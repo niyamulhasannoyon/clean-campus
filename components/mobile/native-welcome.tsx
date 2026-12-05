@@ -1,138 +1,139 @@
 "use client";
 
-import { ArrowRight, GraduationCap, Sparkles } from "lucide-react";
+import { Download, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/components/i18n/language-provider";
-import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
 import { triggerHaptic } from "@/lib/native";
 
-export function NativeWelcome() {
-  const { lang, t } = useLanguage();
+function BroomIcon({ className = "" }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.9}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M20 4 12.5 11.5" />
+      <path d="M11 10 14 13 9 20 4 15Z" />
+      <path d="M5.6 16.6 7.4 14.8" />
+      <path d="M7.4 18.4 9.2 16.6" />
+    </svg>
+  );
+}
+
+export function NativeWelcome({
+  isNative = false,
+  apkVersion = null,
+}: {
+  isNative?: boolean;
+  apkVersion?: string | null;
+}) {
+  const { lang, toggleLang, t } = useLanguage();
 
   return (
-    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-ledger-canvas text-ledger-ink">
-      <div
-        aria-hidden="true"
-        className="eco-blob-drift pointer-events-none absolute -top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full opacity-35 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle, rgba(16,185,129,0.28) 0%, transparent 70%)",
-        }}
-      />
-
-      <SmartMinimalHeader
-        title={t.brand.name}
-        subtitle={
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"
-            />
-            {lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
+    <div className="flex min-h-[100dvh] flex-col justify-between bg-ledger-surface text-ledger-ink">
+      <header className="pt-[env(safe-area-inset-top,0px)]">
+        <div className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 pb-3 pt-5 sm:px-8 sm:pt-7">
+          <span className="text-[1.1875rem] font-extrabold tracking-[-0.025em] text-ledger-ink">
+            Clean Campus
           </span>
-        }
-      />
 
-      <main className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 py-10 text-center">
-        <div
-          aria-hidden="true"
-          className="eco-float pointer-events-none absolute h-48 w-48 rounded-full opacity-25 blur-3xl"
-          style={{
-            background:
-              "radial-gradient(circle, rgba(16,185,129,0.32) 0%, transparent 70%)",
-          }}
-        />
-        <div className="relative mx-auto flex w-full max-w-[340px] flex-col items-center">
-          <h1 className="text-[32px] font-extrabold leading-[1.15] tracking-[-0.035em] text-balance sm:text-[36px]">
-            {lang === "bn" ? (
-              <>
-                <span
-                  style={{ animationDelay: "60ms" }}
-                  className="eco-fade-up block text-ledger-ink"
-                >
-                  আমাদের ক্যাম্পাস
-                </span>
-                <span
-                  style={{ animationDelay: "180ms" }}
-                  className="eco-fade-up eco-hero-gradient-text mt-1 block"
-                >
-                  পরিচ্ছন্ন রাখুন।
-                </span>
-              </>
-            ) : (
-              <>
-                <span
-                  style={{ animationDelay: "60ms" }}
-                  className="eco-fade-up block text-ledger-ink"
-                >
-                  Keep every corner
-                </span>
-                <span
-                  style={{ animationDelay: "180ms" }}
-                  className="eco-fade-up eco-hero-gradient-text mt-1 block"
-                >
-                  of campus clean.
-                </span>
-              </>
-            )}
-          </h1>
-          <span
-            aria-hidden="true"
-            style={{ animationDelay: "300ms" }}
-            className="eco-line-expand mt-5 h-1 w-14 rounded-full bg-gradient-to-r from-emerald-700 via-emerald-500 to-emerald-400"
-          />
+          <button
+            type="button"
+            onClick={() => {
+              void triggerHaptic("light");
+              toggleLang();
+            }}
+            aria-label={
+              lang === "bn" ? "Switch to English" : "বাংলায় পরিবর্তন করুন"
+            }
+            className="-mr-3 inline-flex min-h-[44px] items-center justify-center rounded-xl px-3 text-[0.9375rem] font-medium text-ledger-ink transition-[background-color,transform] duration-150 hover:bg-ledger-recessed active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--teal-link)]"
+          >
+            {lang === "bn" ? "English" : "বাংলা"}
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-[29rem] flex-1 flex-col justify-center px-6 py-8">
+        <h1 className="mb-7 text-[2.25rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ledger-ink text-balance sm:text-[2.5rem]">
+          {t.welcome.whoAreYou}
+        </h1>
+
+        <div className="flex flex-col gap-4">
+          <Link
+            href="/register?role=MEMBER"
+            onClick={() => void triggerHaptic("light")}
+            className="group flex min-h-[7.5rem] w-full items-center gap-5 rounded-[1.375rem] bg-[var(--teal-card)] px-6 py-5 text-[var(--teal-card-fg)] shadow-soft transition-[transform,background-color,box-shadow] duration-150 hover:bg-[var(--teal-card-hover)] hover:shadow-elevated active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--teal-card)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-surface"
+          >
+            <GraduationCap
+              className="h-9 w-9 shrink-0 text-white transition-transform duration-150 group-hover:scale-105"
+              strokeWidth={1.85}
+              aria-hidden="true"
+            />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[1.375rem] font-bold leading-[1.28] tracking-[-0.015em] text-white">
+                {t.welcome.memberRoleTitle}
+              </span>
+              <span className="mt-1 block text-[0.9375rem] font-bold leading-snug text-white/95">
+                {t.welcome.memberRoleSubtitle}
+              </span>
+              <span className="mt-1 block text-[0.875rem] font-normal leading-relaxed text-[var(--teal-card-muted)]">
+                {t.welcome.memberRoleActionDesc}
+              </span>
+            </span>
+          </Link>
+
+          <Link
+            href="/register?role=STAFF"
+            onClick={() => void triggerHaptic("light")}
+            className="group flex min-h-[7.5rem] w-full items-center gap-5 rounded-[1.375rem] border border-[var(--role-card-border)] bg-ledger-surface px-6 py-5 text-ledger-ink shadow-ledger transition-[transform,border-color,background-color,box-shadow] duration-150 hover:border-[var(--teal-link)]/50 hover:bg-ledger-recessed/40 hover:shadow-soft active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--teal-link)]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-surface"
+          >
+            <BroomIcon className="h-9 w-9 shrink-0 text-ledger-ink transition-transform duration-150 group-hover:scale-105" />
+            <span className="min-w-0 flex-1">
+              <span className="block text-[1.375rem] font-bold leading-[1.28] tracking-[-0.015em] text-ledger-ink">
+                {t.welcome.staffRoleTitle}
+              </span>
+              <span className="mt-1 block text-[0.9375rem] font-bold leading-snug text-ledger-ink">
+                {t.welcome.staffRoleSubtitle}
+              </span>
+              <span className="mt-1 block text-[0.875rem] font-normal leading-relaxed text-ledger-secondary">
+                {t.welcome.staffRoleActionDesc}
+              </span>
+            </span>
+          </Link>
         </div>
       </main>
 
-      <footer
-        style={{ animationDelay: "320ms" }}
-        className="eco-fade-up relative z-10 border-t border-ledger-border bg-ledger-surface/95 px-4 pt-3.5 pb-[max(1.1rem,env(safe-area-inset-bottom,0px))] backdrop-blur-md"
-      >
-        <div className="mx-auto max-w-md space-y-2.5">
-          <Link
-            href="/register"
-            onClick={() => void triggerHaptic("light")}
-            className="eco-btn-shimmer flex h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-ledger-forest px-4 text-[15px] font-semibold text-ledger-forestInk shadow-soft transition active:scale-[0.98]"
-          >
-            {t.common.createAccount}
-            <ArrowRight size={17} aria-hidden="true" />
-          </Link>
-
+      <footer className="px-6 pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pt-3 text-center">
+        <p className="text-[0.9375rem] font-medium text-ledger-secondary">
+          {t.welcome.haveAccountQuestion}{" "}
           <Link
             href="/login"
             onClick={() => void triggerHaptic("light")}
-            className="flex h-12 w-full items-center justify-center rounded-2xl border border-ledger-border bg-ledger-canvas px-4 text-sm font-semibold text-ledger-ink transition active:scale-[0.98]"
+            className="inline-flex min-h-[44px] items-center rounded-lg px-1 font-bold text-[var(--teal-link)] underline-offset-4 transition hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal-link)]"
           >
-            {t.common.signIn}
+            {t.welcome.signInAction}
           </Link>
+        </p>
 
-          <div className="grid grid-cols-2 gap-2 pt-0.5">
+        {!isNative ? (
+          <div className="mt-0.5">
             <Link
-              href="/register?role=MEMBER"
-              onClick={() => void triggerHaptic("light")}
-              className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-ledger-recessed px-3 text-xs font-semibold text-ledger-secondary transition active:scale-[0.98]"
+              href="/download"
+              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-ledger-muted transition hover:text-ledger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal-link)]"
             >
-              <GraduationCap
-                size={13}
-                className="text-ledger-accentInk"
-                aria-hidden="true"
-              />
-              {t.roles.MEMBER}
-            </Link>
-            <Link
-              href="/register?role=STAFF"
-              onClick={() => void triggerHaptic("light")}
-              className="flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-ledger-recessed px-3 text-xs font-semibold text-ledger-secondary transition active:scale-[0.98]"
-            >
-              <Sparkles
-                size={13}
-                className="text-ledger-accentInk"
-                aria-hidden="true"
-              />
-              {t.roles.STAFF}
+              <Download size={13} aria-hidden="true" />
+              <span>
+                {t.welcome.downloadApk}
+                {apkVersion ? ` (${apkVersion})` : ""}
+              </span>
             </Link>
           </div>
-        </div>
+        ) : null}
       </footer>
     </div>
   );

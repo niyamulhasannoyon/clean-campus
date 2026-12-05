@@ -40,6 +40,12 @@
   --shadow-soft: 0 2px 6px -1px rgba(17, 22, 19, 0.05), 0 12px 28px -10px rgba(17, 22, 19, 0.08);
   --shadow-elevated: 0 4px 12px -2px rgba(17, 22, 19, 0.06), 0 24px 48px -16px rgba(20, 83, 45, 0.16);
   --shadow-glow: 0 8px 28px -6px var(--accent-glow);
+  --teal-card: #0d565b;
+  --teal-card-hover: #0a464a;
+  --teal-card-fg: #ffffff;
+  --teal-card-muted: #d6ecee;
+  --teal-link: #0d565b;
+  --role-card-border: #d5dcda;
 }
 
 :root[data-theme="dark"] {
@@ -67,6 +73,12 @@
   --shadow-soft: 0 2px 8px -2px rgba(0, 0, 0, 0.36), 0 14px 32px -12px rgba(0, 0, 0, 0.5);
   --shadow-elevated: 0 6px 16px -4px rgba(0, 0, 0, 0.45), 0 24px 52px -14px rgba(0, 0, 0, 0.65);
   --shadow-glow: 0 8px 28px -6px var(--accent-glow);
+  --teal-card: #0f5f64;
+  --teal-card-hover: #137379;
+  --teal-card-fg: #ffffff;
+  --teal-card-muted: #d6ecee;
+  --teal-link: #5eead4;
+  --role-card-border: #2c3833;
 }
 
 * {
