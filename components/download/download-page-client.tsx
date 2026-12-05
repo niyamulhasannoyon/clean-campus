@@ -8,13 +8,13 @@ import {
   FileCheck2,
   PackageCheck,
   ShieldCheck,
-  Smartphone,
 } from "lucide-react";
 import Link from "next/link";
 import { CopyChecksumButton } from "@/components/download/copy-checksum-button";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { GradientBlob } from "@/components/marketing/gradient-blob";
 import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
+import { BrandMark } from "@/components/site/brand";
 import type { AppReleaseInfo } from "@/lib/app-release";
 
 function formatBytes(bytes: number | null): string {
@@ -124,9 +124,7 @@ export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
             {/* Right Quick Specs Card */}
             <div className="w-full shrink-0 rounded-2xl border border-ledger-border bg-ledger-canvas p-5 lg:w-72">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-ledger-forest text-ledger-forestInk shadow-ledger">
-                  <Smartphone size={20} aria-hidden="true" />
-                </span>
+                <BrandMark size={44} />
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wider text-ledger-muted">
                     {lang === "bn" ? "অ্যান্ড্রয়েড প্যাকেজ" : "Android Package"}

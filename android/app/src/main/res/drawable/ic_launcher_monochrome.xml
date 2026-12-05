@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Clean Campus monochrome adaptive icon scaled inside 66dp safe zone -->
+    <group
+        android:translateX="24.5"
+        android:translateY="24.5"
+        android:scaleX="0.115"
+        android:scaleY="0.115">
+        <!-- Shield outline with top-right gap for leaf -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M242,102 L124,148 V246 C124,334 182,398 256,422 C330,398 388,334 388,246 V206"
+            android:strokeWidth="28"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <!-- Top-right leaf -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M254,100 C316,96 376,128 394,196 C340,174 282,144 254,100 Z" />
+        <!-- Two 4-point sparkles -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M192,184 L199,205 L220,212 L199,219 L192,240 L185,219 L164,212 L185,205 Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M234,158 L238,170 L250,174 L238,178 L234,190 L230,178 L218,174 L230,170 Z" />
+        <!-- Bold checkmark -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M198,274 L240,316 L326,226"
+            android:strokeWidth="34"
+            android:strokeColor="#FFFFFF"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

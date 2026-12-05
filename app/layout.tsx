@@ -32,11 +32,52 @@ const hindSiliguri = Hind_Siliguri({
   display: "swap",
 });
 
+function resolveMetadataBase(): URL {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://cleancampus.vercel.app");
+  try {
+    return new URL(raw);
+  } catch {
+    return new URL("https://cleancampus.vercel.app");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveMetadataBase(),
   applicationName: "Clean Campus",
   title: "Clean Campus — Campus Cleanliness & Dispatch",
   description:
     "Keep every corner of our campus clean. Report campus waste spots, dispatch cleaning staff, and verify cleanups.",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Clean Campus",
+  },
+  openGraph: {
+    type: "website",
+    siteName: "Clean Campus",
+    title: "Clean Campus — Campus Cleanliness & Dispatch",
+    description:
+      "Keep every corner of our campus clean. Report campus waste spots, dispatch cleaning staff, and verify cleanups.",
+    images: [
+      {
+        url: "/og-image.png",
+        width: 1200,
+        height: 630,
+        alt: "Clean Campus — Campus Cleanliness & Dispatch",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Clean Campus — Campus Cleanliness & Dispatch",
+    description:
+      "Keep every corner of our campus clean. Report campus waste spots, dispatch cleaning staff, and verify cleanups.",
+    images: ["/og-image.png"],
+  },
 };
 
 export const viewport: Viewport = {

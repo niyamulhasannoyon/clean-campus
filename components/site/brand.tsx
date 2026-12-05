@@ -1,53 +1,21 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
 
 export function BrandMark({ size = 34 }: { size?: number }) {
-  const gradId = `cleancampus-mark-grad-${useId()}`;
-
   return (
-    <svg
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src="/logo.png"
+      alt=""
       width={size}
       height={size}
-      viewBox="0 0 512 512"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
+      decoding="async"
+      draggable={false}
       aria-hidden="true"
-      className="shrink-0"
-    >
-      <defs>
-        <linearGradient
-          id={gradId}
-          x1="0"
-          y1="0"
-          x2="512"
-          y2="512"
-          gradientUnits="userSpaceOnUse"
-        >
-          <stop offset="0%" stopColor="#14532D" />
-          <stop offset="100%" stopColor="#056644" />
-        </linearGradient>
-      </defs>
-      <rect width="512" height="512" rx="112" fill={`url(#${gradId})`} />
-      <path
-        d="M256 104 L380 152 V244 C380 326 326 386 256 410 C186 386 132 326 132 244 V152 Z"
-        stroke="#FFFFFF"
-        strokeWidth="26"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M258 152 C304 152 332 180 330 214 C286 214 258 188 258 152 Z"
-        fill="#6EE7B7"
-      />
-      <path
-        d="M198 266 L240 308 L322 218"
-        stroke="#FFFFFF"
-        strokeWidth="32"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+      className="shrink-0 rounded-[22%] object-cover shadow-xs ring-1 ring-black/10 dark:ring-white/15"
+      style={{ width: size, height: size }}
+    />
   );
 }
 
