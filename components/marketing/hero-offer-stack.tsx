@@ -16,23 +16,31 @@ export function HeroOfferStack() {
         viewBox="0 0 420 380"
         fill="none"
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full opacity-55"
+        className="pointer-events-none absolute inset-0 h-full w-full opacity-75"
       >
-        <circle
-          cx="210"
-          cy="190"
-          r="150"
-          stroke="var(--border-hairline)"
-          strokeWidth="1.2"
-          strokeDasharray="6 6"
-        />
-        <circle
-          cx="210"
-          cy="190"
-          r="105"
-          stroke="var(--glass-border)"
-          strokeWidth="1"
-        />
+        <g className="eco-orbit-slow">
+          <circle
+            cx="210"
+            cy="190"
+            r="152"
+            stroke="var(--border-hairline)"
+            strokeWidth="1.25"
+            strokeDasharray="6 6"
+          />
+          <circle cx="210" cy="38" r="4" fill="var(--accent-emerald)" fillOpacity="0.65" />
+          <circle cx="362" cy="190" r="3" fill="var(--teal-link)" fillOpacity="0.55" />
+        </g>
+        <g className="eco-orbit-reverse">
+          <circle
+            cx="210"
+            cy="190"
+            r="106"
+            stroke="var(--glass-border)"
+            strokeWidth="1.15"
+            strokeDasharray="4 8"
+          />
+          <circle cx="210" cy="296" r="3" fill="var(--accent-ochre)" fillOpacity="0.5" />
+        </g>
       </svg>
 
       {/* Top drifting chip */}
@@ -71,8 +79,12 @@ export function HeroOfferStack() {
         <div className="eco-float relative z-10 rounded-3xl border border-ledger-glassBorder bg-ledger-surface p-5 shadow-elevated sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-hero-gradient text-white shadow-soft">
-                <ShieldCheck size={20} aria-hidden="true" />
+              <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-hero-gradient text-white shadow-soft">
+                <span
+                  aria-hidden="true"
+                  className="eco-beacon-ping absolute inset-0 rounded-2xl border border-emerald-400/50"
+                />
+                <ShieldCheck size={20} aria-hidden="true" className="relative z-10" />
               </div>
               <div>
                 <div className="flex items-center gap-1.5">

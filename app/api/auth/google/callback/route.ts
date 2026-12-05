@@ -12,6 +12,7 @@ import {
   GOOGLE_OAUTH_NEXT_COOKIE,
   GOOGLE_OAUTH_PLATFORM_COOKIE,
   GOOGLE_OAUTH_STATE_COOKIE,
+  GOOGLE_OAUTH_VERIFIER_COOKIE,
   normalizeGoogleAvatarUrl,
   resolveAdminUserFromGoogleProfile,
   resolveUserFromGoogleProfile,
@@ -39,6 +40,7 @@ function clearOAuthCookies(response: NextResponse) {
   response.cookies.delete(GOOGLE_OAUTH_PLATFORM_COOKIE);
   response.cookies.delete(GOOGLE_OAUTH_MODE_COOKIE);
   response.cookies.delete(GOOGLE_OAUTH_NEXT_COOKIE);
+  response.cookies.delete(GOOGLE_OAUTH_VERIFIER_COOKIE);
 }
 
 function redirectWithError(
@@ -97,9 +99,11 @@ export async function GET(request: NextRequest) {
 
   const code = searchParams.get("code");
   const expectedState = request.cookies.get(GOOGLE_OAUTH_STATE_COOKIE)?.value;
+  const codeVerifier = request.cookies.get(GOOGLE_OAUTH_VERIFIER_COOKIE)?.value;
 
   const cookieMismatch = Boolean(expectedState && expectedState !== state);
-  const missingWebCookie = platform !== "android" && !expectedState;
+  const missingWebCookie =
+    platform !== "android" && (!expectedState || !codeVerifier);
 
   if (!code || !state || !verifiedState || cookieMismatch || missingWebCookie) {
     return redirectWithError(origin, platform, mode, "google_invalid_state", safeNext);
@@ -110,16 +114,21 @@ export async function GET(request: NextRequest) {
     const { clientId, clientSecret } = getGoogleOAuthConfig();
     const redirectUri = getGoogleCallbackUrl(request);
 
+    const tokenBody = new URLSearchParams({
+      code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: redirectUri,
+      grant_type: "authorization_code",
+    });
+    if (codeVerifier) {
+      tokenBody.set("code_verifier", codeVerifier);
+    }
+
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        code,
-        client_id: clientId,
-        client_secret: clientSecret,
-        redirect_uri: redirectUri,
-        grant_type: "authorization_code",
-      }),
+      body: tokenBody,
     });
 
     if (!tokenRes.ok) {
@@ -130,6 +139,7 @@ export async function GET(request: NextRequest) {
         platform,
         mode,
         "google_token_exchange_failed",
+        safeNext,
       );
     }
 
@@ -140,6 +150,7 @@ export async function GET(request: NextRequest) {
         platform,
         mode,
         "google_token_exchange_failed",
+        safeNext,
       );
     }
 
@@ -153,7 +164,13 @@ export async function GET(request: NextRequest) {
     );
 
     if (!userInfoRes.ok) {
-      return redirectWithError(origin, platform, mode, "google_profile_failed");
+      return redirectWithError(
+        origin,
+        platform,
+        mode,
+        "google_profile_failed",
+        safeNext,
+      );
     }
 
     const profile = (await userInfoRes.json()) as GoogleUserInfo;
@@ -217,7 +234,7 @@ export async function GET(request: NextRequest) {
           });
 
     if (!resolved.user) {
-      return redirectWithError(origin, platform, mode, resolved.errorCode);
+      return redirectWithError(origin, platform, mode, resolved.errorCode, safeNext);
     }
 
     const { token, duration } = await createAuthToken(resolved.user, true);
@@ -245,6 +262,6 @@ export async function GET(request: NextRequest) {
     return response;
   } catch (error) {
     console.error("Google OAuth callback failed:", error);
-    return redirectWithError(origin, platform, mode, "google_oauth_failed");
+    return redirectWithError(origin, platform, mode, "google_oauth_failed", safeNext);
   }
 }

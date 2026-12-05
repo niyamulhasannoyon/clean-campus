@@ -3,7 +3,7 @@
 import { BellRing, Camera, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLanguage } from "@/components/i18n/language-provider";
-import { TabVisibilityWatcher } from "@/components/marketing/gradient-blob";
+import { GradientBlob, TabVisibilityWatcher } from "@/components/marketing/gradient-blob";
 import { HeroOfferStack } from "@/components/marketing/hero-offer-stack";
 import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
 import { Brand } from "@/components/site/brand";
@@ -25,19 +25,22 @@ export function AuthSplitLayout({
     <div className="min-h-[100dvh] bg-ledger-canvas text-ledger-ink lg:grid lg:grid-cols-12">
       <TabVisibilityWatcher />
 
-      <div className="flex min-h-[100dvh] flex-col lg:col-span-6">
-        <SmartMinimalHeader
-          title={t.brand.name}
-          subtitle={mode === "login" ? t.common.signIn : t.common.createAccount}
-          backHref={backHref}
-          backLabel={t.notFound.goHome}
-        />
+      <div className="relative flex min-h-[100dvh] flex-col overflow-hidden lg:col-span-6">
+        <GradientBlob variant="subtle" />
+        <div className="relative z-10 flex flex-1 flex-col">
+          <SmartMinimalHeader
+            title={t.brand.name}
+            subtitle={mode === "login" ? t.common.signIn : t.common.createAccount}
+            backHref={backHref}
+            backLabel={t.notFound.goHome}
+          />
 
-        <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-8">
-          <div className="rounded-3xl border border-ledger-border bg-ledger-surface p-5 shadow-soft max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none sm:p-7">
-            {children}
-          </div>
-        </main>
+          <main className="mx-auto flex w-full max-w-[460px] flex-1 flex-col justify-center px-5 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:px-8 sm:py-8">
+            <div className="rounded-3xl border border-ledger-border bg-ledger-surface p-5 shadow-soft max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none sm:p-7">
+              {children}
+            </div>
+          </main>
+        </div>
       </div>
 
       <aside
@@ -46,18 +49,18 @@ export function AuthSplitLayout({
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full"
+          className="eco-blob-drift pointer-events-none absolute -right-24 -top-24 h-96 w-96 rounded-full will-change-transform"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,255,255,0.16) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%)",
           }}
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-28 -left-20 h-96 w-96 rounded-full"
+          className="eco-blob-drift-alt pointer-events-none absolute -bottom-28 -left-20 h-96 w-96 rounded-full will-change-transform"
           style={{
             background:
-              "radial-gradient(circle, rgba(52,211,153,0.22) 0%, transparent 70%)",
+              "radial-gradient(circle, rgba(52,211,153,0.28) 0%, transparent 70%)",
           }}
         />
 

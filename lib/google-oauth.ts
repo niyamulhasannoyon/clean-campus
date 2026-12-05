@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { hash } from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { NextResponse, type NextRequest } from "next/server";
@@ -14,6 +14,7 @@ export const GOOGLE_OAUTH_STATE_COOKIE = "cleancampus_google_oauth_state";
 export const GOOGLE_OAUTH_PLATFORM_COOKIE = "cleancampus_google_oauth_platform";
 export const GOOGLE_OAUTH_MODE_COOKIE = "cleancampus_google_oauth_mode";
 export const GOOGLE_OAUTH_NEXT_COOKIE = "cleancampus_google_oauth_next";
+export const GOOGLE_OAUTH_VERIFIER_COOKIE = "cleancampus_google_oauth_verifier";
 export const ANDROID_APP_CALLBACK_URL = "bd.cleancampus.app://auth/callback";
 const GOOGLE_OAUTH_STATE_PURPOSE = "google_oauth_state";
 const GOOGLE_OAUTH_STATE_TTL_SECONDS = 60 * 10;
@@ -178,9 +179,37 @@ export function buildAndroidAppHandoffResponse(
   });
 }
 
+function normalizeEnvCredential(raw: string | undefined): string {
+  const trimmed = raw?.trim() ?? "";
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
+export function createPkcePair(): {
+  codeVerifier: string;
+  codeChallenge: string;
+} {
+  const codeVerifier = randomBytes(32).toString("base64url");
+  const codeChallenge = createHash("sha256")
+    .update(codeVerifier)
+    .digest("base64url");
+  return { codeVerifier, codeChallenge };
+}
+
+export function isGoogleOAuthConfigured(): boolean {
+  const clientId = normalizeEnvCredential(process.env.GOOGLE_CLIENT_ID);
+  const clientSecret = normalizeEnvCredential(process.env.GOOGLE_CLIENT_SECRET);
+  return Boolean(clientId && clientSecret);
+}
+
 export function getGoogleOAuthConfig() {
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
+  const clientId = normalizeEnvCredential(process.env.GOOGLE_CLIENT_ID);
+  const clientSecret = normalizeEnvCredential(process.env.GOOGLE_CLIENT_SECRET);
   if (!clientId || !clientSecret) {
     throw new Error("Google OAuth is not configured.");
   }
@@ -189,9 +218,9 @@ export function getGoogleOAuthConfig() {
 
 export function getAcceptedGoogleAudiences(): string[] {
   const audiences = [
-    process.env.GOOGLE_CLIENT_ID?.trim(),
-    process.env.GOOGLE_ANDROID_CLIENT_ID?.trim(),
-  ].filter((value): value is string => Boolean(value));
+    normalizeEnvCredential(process.env.GOOGLE_CLIENT_ID),
+    normalizeEnvCredential(process.env.GOOGLE_ANDROID_CLIENT_ID),
+  ].filter(Boolean);
 
   if (audiences.length === 0) {
     throw new Error("Google OAuth is not configured.");
@@ -210,6 +239,10 @@ export function getRequestOrigin(request: NextRequest): string {
 }
 
 export function getGoogleCallbackUrl(request: NextRequest): string {
+  const explicit = normalizeEnvCredential(process.env.GOOGLE_REDIRECT_URI);
+  if (explicit) {
+    return explicit;
+  }
   return `${getRequestOrigin(request)}/api/auth/google/callback`;
 }
 
@@ -226,7 +259,13 @@ export async function resolveAdminUserFromGoogleProfile(profile: {
   name?: string;
 }): Promise<
   | { user: User; errorCode?: never }
-  | { user?: never; errorCode: "google_email_unverified" | "admin_unauthorized" }
+  | {
+      user?: never;
+      errorCode:
+        | "google_email_unverified"
+        | "admin_unauthorized"
+        | "account_suspended";
+    }
 > {
   const email = profile.email?.trim().toLowerCase();
   if (!email || !profile.emailVerified) {
@@ -237,6 +276,10 @@ export async function resolveAdminUserFromGoogleProfile(profile: {
     where: { email },
     include: { staffProfile: true },
   });
+
+  if (user?.isSuspended) {
+    return { errorCode: "account_suspended" };
+  }
 
   const allowlist = getAdminGoogleAllowlist();
   if (!user && allowlist.includes(email)) {
@@ -319,6 +362,12 @@ export async function startGoogleOAuthRedirect(
   authUrl.searchParams.set("state", state);
   authUrl.searchParams.set("prompt", "select_account");
 
+  const pkcePair = platform === "web" ? createPkcePair() : null;
+  if (pkcePair) {
+    authUrl.searchParams.set("code_challenge", pkcePair.codeChallenge);
+    authUrl.searchParams.set("code_challenge_method", "S256");
+  }
+
   const cookieOptions = {
     httpOnly: true,
     secure: origin.startsWith("https://"),
@@ -331,6 +380,15 @@ export async function startGoogleOAuthRedirect(
   response.cookies.set(GOOGLE_OAUTH_STATE_COOKIE, state, cookieOptions);
   response.cookies.set(GOOGLE_OAUTH_PLATFORM_COOKIE, platform, cookieOptions);
   response.cookies.set(GOOGLE_OAUTH_MODE_COOKIE, mode, cookieOptions);
+  if (pkcePair) {
+    response.cookies.set(
+      GOOGLE_OAUTH_VERIFIER_COOKIE,
+      pkcePair.codeVerifier,
+      cookieOptions,
+    );
+  } else {
+    response.cookies.delete(GOOGLE_OAUTH_VERIFIER_COOKIE);
+  }
   if (safeNext) {
     response.cookies.set(GOOGLE_OAUTH_NEXT_COOKIE, safeNext, cookieOptions);
   } else {

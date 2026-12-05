@@ -46,6 +46,7 @@
   --teal-card-muted: #d6ecee;
   --teal-link: #0d565b;
   --role-card-border: #d5dcda;
+  --grid-line: rgba(13, 86, 91, 0.055);
 }
 
 :root[data-theme="dark"] {
@@ -79,6 +80,7 @@
   --teal-card-muted: #d6ecee;
   --teal-link: #5eead4;
   --role-card-border: #2c3833;
+  --grid-line: rgba(94, 234, 212, 0.055);
 }
 
 * {
@@ -396,8 +398,78 @@ dialog.eco-lightbox[open]::backdrop {
   100% {
     transform: translate3d(0, 0, 0) scale(1);
   }
+  33% {
+    transform: translate3d(28px, -22px, 0) scale(1.07);
+  }
+  66% {
+    transform: translate3d(-18px, 16px, 0) scale(0.96);
+  }
+}
+
+@keyframes eco-blob-drift-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(-26px, 20px, 0) scale(1.08);
+  }
+  66% {
+    transform: translate3d(22px, -16px, 0) scale(0.95);
+  }
+}
+
+@keyframes eco-aura-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translate3d(0, 0, 0) scale(0.98);
+  }
   50% {
-    transform: translate3d(18px, -14px, 0) scale(1.06);
+    opacity: 1;
+    transform: translate3d(0, -10px, 0) scale(1.06);
+  }
+}
+
+@keyframes eco-orbit-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes eco-orbit-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes eco-particle-float {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translate3d(0, 0, 0) scale(0.9);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate3d(8px, -18px, 0) scale(1.15);
+  }
+}
+
+@keyframes eco-beacon-ping {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  75%,
+  100% {
+    opacity: 0;
+    transform: scale(1.65);
   }
 }
 
@@ -484,7 +556,42 @@ dialog.eco-lightbox[open]::backdrop {
 }
 
 .eco-blob-drift {
-  animation: eco-blob-drift 16s ease-in-out infinite;
+  animation: eco-blob-drift 18s ease-in-out infinite;
+}
+
+.eco-blob-drift-alt {
+  animation: eco-blob-drift-alt 22s ease-in-out infinite;
+}
+
+.eco-aura-pulse {
+  animation: eco-aura-pulse 10s ease-in-out infinite;
+}
+
+.eco-orbit-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eco-orbit-slow 52s linear infinite;
+}
+
+.eco-orbit-reverse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: eco-orbit-reverse 38s linear infinite;
+}
+
+.eco-particle-float {
+  animation: eco-particle-float 11s ease-in-out infinite;
+}
+
+.eco-beacon-ping {
+  animation: eco-beacon-ping 3s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.eco-hero-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 32px 32px;
 }
 
 .eco-step-forward {
@@ -566,6 +673,12 @@ dialog.eco-lightbox[open]::backdrop {
 html[data-tab-hidden="true"] .eco-float,
 html[data-tab-hidden="true"] .eco-float-alt,
 html[data-tab-hidden="true"] .eco-blob-drift,
+html[data-tab-hidden="true"] .eco-blob-drift-alt,
+html[data-tab-hidden="true"] .eco-aura-pulse,
+html[data-tab-hidden="true"] .eco-orbit-slow,
+html[data-tab-hidden="true"] .eco-orbit-reverse,
+html[data-tab-hidden="true"] .eco-particle-float,
+html[data-tab-hidden="true"] .eco-beacon-ping,
 html[data-tab-hidden="true"] .eco-pulse-paused {
   animation-play-state: paused !important;
 }
@@ -607,7 +720,13 @@ html[data-tab-hidden="true"] .eco-pulse-paused {
 
   .eco-float,
   .eco-float-alt,
-  .eco-blob-drift {
+  .eco-blob-drift,
+  .eco-blob-drift-alt,
+  .eco-aura-pulse,
+  .eco-orbit-slow,
+  .eco-orbit-reverse,
+  .eco-particle-float,
+  .eco-beacon-ping {
     animation: none !important;
   }
 }

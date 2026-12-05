@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useAuth } from "@/components/auth/auth-provider";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { PasswordField } from "@/components/auth/password-field";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { RoleCard } from "@/components/auth/role-card";
@@ -664,6 +665,17 @@ export function RegisterForm({
           )}
         </div>
       </form>
+
+      {step === 1 && role === "MEMBER" ? (
+        <div className="mt-4">
+          <GoogleSignInButton
+            mode="user"
+            disabled={isSubmitting}
+            dividerLabel={t.common.or}
+            onStart={() => setSubmitError("")}
+          />
+        </div>
+      ) : null}
 
       <div className="mt-6 border-t border-ledger-border pt-4 text-center text-xs text-ledger-secondary">
         {t.auth.alreadyHaveAccount}{" "}

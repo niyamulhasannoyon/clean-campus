@@ -66,13 +66,13 @@ export async function POST(request: NextRequest) {
     });
 
     if (!resolved.user) {
-      return errorResponse(
-        resolved.errorCode.toUpperCase(),
+      const message =
         resolved.errorCode === "admin_unauthorized"
           ? "This Google account is not authorized for Clean Campus Admin access."
-          : "Your Google account email must be verified.",
-        403,
-      );
+          : resolved.errorCode === "account_suspended"
+            ? "This Clean Campus account has been suspended."
+            : "Your Google account email must be verified.";
+      return errorResponse(resolved.errorCode.toUpperCase(), message, 403);
     }
 
     const { token, duration } = await createAuthToken(resolved.user, true);

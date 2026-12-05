@@ -3,6 +3,7 @@
 import { ArrowRight, GraduationCap } from "lucide-react";
 import Link from "next/link";
 import { useLanguage } from "@/components/i18n/language-provider";
+import { GradientBlob, TabVisibilityWatcher } from "@/components/marketing/gradient-blob";
 import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
 import { triggerHaptic } from "@/lib/native";
 
@@ -123,26 +124,31 @@ export function NativeWelcome() {
   const { lang, t } = useLanguage();
 
   return (
-    <div className="flex min-h-[100dvh] flex-col justify-between bg-ledger-surface text-ledger-ink">
-      <SmartMinimalHeader
-        title={t.brand.name}
-        titleAs="span"
-        subtitle={lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
-        maxWidthClass="max-w-5xl"
-        bgClassName="bg-ledger-surface"
-      />
+    <div className="relative flex min-h-[100dvh] flex-col justify-between overflow-x-clip bg-ledger-surface text-ledger-ink">
+      <TabVisibilityWatcher />
+      <GradientBlob variant="subtle" />
 
-      <main className="mx-auto flex w-full max-w-[29rem] flex-1 flex-col justify-center px-6 py-8">
-        <h1 className="mb-7 text-[2.25rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ledger-ink text-balance sm:text-[2.5rem]">
-          {t.welcome.whoAreYou}
-        </h1>
+      <div className="relative z-10 flex flex-1 flex-col justify-between">
+        <SmartMinimalHeader
+          title={t.brand.name}
+          titleAs="span"
+          subtitle={lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
+          maxWidthClass="max-w-5xl"
+          bgClassName="bg-ledger-surface/90 backdrop-blur-md"
+        />
 
-        <RoleChoiceCards />
-      </main>
+        <main className="mx-auto flex w-full max-w-[29rem] flex-1 flex-col justify-center px-6 py-8">
+          <h1 className="mb-7 text-[2.25rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ledger-ink text-balance sm:text-[2.5rem]">
+            {t.welcome.whoAreYou}
+          </h1>
 
-      <footer className="px-6 pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pt-3 text-center">
-        <SignInPrompt />
-      </footer>
+          <RoleChoiceCards />
+        </main>
+
+        <footer className="px-6 pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pt-3 text-center">
+          <SignInPrompt />
+        </footer>
+      </div>
     </div>
   );
 }
