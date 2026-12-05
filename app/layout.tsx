@@ -37,11 +37,11 @@ function resolveMetadataBase(): URL {
     process.env.NEXT_PUBLIC_APP_URL?.trim() ||
     (process.env.VERCEL_PROJECT_PRODUCTION_URL
       ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "https://cleancampus.vercel.app");
+      : "https://cleancampus360.vercel.app");
   try {
     return new URL(raw);
   } catch {
-    return new URL("https://cleancampus.vercel.app");
+    return new URL("https://cleancampus360.vercel.app");
   }
 }
 

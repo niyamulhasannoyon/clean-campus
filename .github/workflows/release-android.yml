@@ -53,7 +53,7 @@ jobs:
 
       - name: Sync Capacitor Android project
         env:
-          CAPACITOR_SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://cleancampus.vercel.app' }}
+          CAPACITOR_SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://cleancampus360.vercel.app' }}
         run: |
           echo "CAPACITOR_SERVER_URL=$CAPACITOR_SERVER_URL"
           npx cap sync android
@@ -130,7 +130,7 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.version_name }}
           VERSION_CODE: ${{ steps.version.outputs.version_code }}
           TAG_NAME: ${{ steps.version.outputs.tag_name }}
-          SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://cleancampus.vercel.app' }}
+          SERVER_URL: ${{ vars.CAPACITOR_SERVER_URL || 'https://cleancampus360.vercel.app' }}
         run: |
           mkdir -p release-artifacts
           APK_SOURCE=$(find android/app/build/outputs/apk/release -maxdepth 1 -name "*.apk" | head -n 1)
