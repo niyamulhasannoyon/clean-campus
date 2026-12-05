@@ -127,15 +127,7 @@ export function NativeWelcome() {
       <SmartMinimalHeader
         title={t.brand.name}
         titleAs="span"
-        subtitle={
-          <span className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"
-            />
-            {lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
-          </span>
-        }
+        subtitle={lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
         maxWidthClass="max-w-5xl"
         bgClassName="bg-ledger-surface"
       />

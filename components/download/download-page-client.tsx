@@ -49,17 +49,7 @@ export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
         <section className="rounded-3xl border border-ledger-border bg-ledger-surface p-6 shadow-elevated sm:p-8 lg:p-10">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-2xl">
-              <div className="inline-flex items-center gap-2 rounded-full border border-ledger-glassBorder bg-ledger-recessed/70 px-3.5 py-1.5 text-xs font-semibold text-ledger-accentInk">
-                <span className="relative flex h-2 w-2" aria-hidden="true">
-                  {release.available ? (
-                    <>
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                    </>
-                  ) : (
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-500" />
-                  )}
-                </span>
+              <div className="inline-flex items-center rounded-full border border-ledger-glassBorder bg-ledger-recessed/70 px-3.5 py-1.5 text-xs font-semibold text-ledger-accentInk">
                 <span>
                   {release.available
                     ? lang === "bn"

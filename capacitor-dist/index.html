@@ -120,7 +120,6 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
         padding: 6px 12px;
         border-radius: 999px;
         font-size: 12px;
@@ -134,35 +133,6 @@
       .status-pill.is-online {
         background-color: var(--status-online-bg);
         color: var(--status-online-fg);
-      }
-
-      .status-dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 999px;
-        background-color: currentColor;
-        position: relative;
-      }
-
-      .status-dot::after {
-        content: "";
-        position: absolute;
-        inset: -3px;
-        border-radius: 999px;
-        border: 1.5px solid currentColor;
-        opacity: 0.45;
-        animation: pulse 1.8s ease-out infinite;
-      }
-
-      @keyframes pulse {
-        0% {
-          transform: scale(0.85);
-          opacity: 0.65;
-        }
-        100% {
-          transform: scale(1.75);
-          opacity: 0;
-        }
       }
 
       h1 {
@@ -320,7 +290,6 @@
         </div>
 
         <div id="status-pill" class="status-pill" role="status" aria-live="polite">
-          <span class="status-dot" aria-hidden="true"></span>
           <span id="status-text">Offline · সংযোগ বিচ্ছিন্ন</span>
         </div>
 

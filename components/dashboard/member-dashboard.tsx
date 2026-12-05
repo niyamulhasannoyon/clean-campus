@@ -139,11 +139,7 @@ export function MemberDashboard() {
           <section className="rounded-3xl border border-ledger-border bg-gradient-to-br from-ledger-forest to-ledger-forest/85 p-4 text-ledger-forestInk shadow-elevated">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-300"
-                  />
+                <p className="inline-flex items-center rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
                   {lang === "bn" ? "আজকের ক্যাম্পাস অবস্থা" : "Today's Campus Status"}
                 </p>
                 <div className="mt-2.5 flex items-baseline gap-4">

@@ -39,72 +39,37 @@ import {
 import type { StaffShift, User } from "@/types/auth";
 import type { UrgencyLevel } from "@/types/campus";
 
-const STATUS_STYLE_MAP: Record<
-  string,
-  { dot: string; badge: string }
-> = {
-  OPEN: {
-    dot: "bg-ledger-ink",
-    badge: "border-ledger-border bg-ledger-recessed text-ledger-ink",
-  },
-  IN_PROGRESS: {
-    dot: "bg-amber-500",
-    badge: "border-ledger-ochre/25 bg-ledger-ochre/10 text-ledger-ochre",
-  },
-  COMPLETED: {
-    dot: "bg-emerald-500",
-    badge: "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
-  },
-  REOPENED: {
-    dot: "bg-ledger-crimson",
-    badge: "border-ledger-crimson/25 bg-ledger-crimson/10 text-ledger-crimson",
-  },
-  APPROVED: {
-    dot: "bg-emerald-500",
-    badge: "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
-  },
-  RESOLVED: {
-    dot: "bg-emerald-500",
-    badge: "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
-  },
-  HANDLED: {
-    dot: "bg-emerald-500",
-    badge: "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
-  },
-  PENDING: {
-    dot: "bg-amber-500",
-    badge: "border-ledger-ochre/25 bg-ledger-ochre/10 text-ledger-ochre",
-  },
-  SUSPENDED: {
-    dot: "bg-ledger-crimson",
-    badge: "border-ledger-crimson/25 bg-ledger-crimson/10 text-ledger-crimson",
-  },
-  CANCELLED: {
-    dot: "bg-ledger-crimson",
-    badge: "border-ledger-crimson/25 bg-ledger-crimson/10 text-ledger-crimson",
-  },
-  DISMISSED: {
-    dot: "bg-ledger-muted",
-    badge: "border-ledger-border bg-ledger-recessed text-ledger-muted",
-  },
+const STATUS_STYLE_MAP: Record<string, string> = {
+  OPEN: "border-ledger-border bg-ledger-recessed text-ledger-ink",
+  IN_PROGRESS: "border-ledger-ochre/25 bg-ledger-ochre/10 text-ledger-ochre",
+  COMPLETED:
+    "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
+  REOPENED: "border-ledger-crimson/25 bg-ledger-crimson/10 text-ledger-crimson",
+  APPROVED:
+    "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
+  RESOLVED:
+    "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
+  HANDLED:
+    "border-ledger-glassBorder bg-ledger-forest/10 text-ledger-accentInk",
+  PENDING: "border-ledger-ochre/25 bg-ledger-ochre/10 text-ledger-ochre",
+  SUSPENDED:
+    "border-ledger-crimson/25 bg-ledger-crimson/10 text-ledger-crimson",
+  CANCELLED:
+    "border-ledger-crimson/25 bg-ledger-crimson/10 text-ledger-crimson",
+  DISMISSED: "border-ledger-border bg-ledger-recessed text-ledger-muted",
 };
 
 export function StatusBadge({ status }: { status: string }) {
   const { lang } = useLanguage();
-  const styles = STATUS_STYLE_MAP[status] ?? {
-    dot: "bg-ledger-muted",
-    badge: "border-ledger-border bg-ledger-recessed text-ledger-secondary",
-  };
+  const badgeClass =
+    STATUS_STYLE_MAP[status] ??
+    "border-ledger-border bg-ledger-recessed text-ledger-secondary";
   const label = getStatusLabel(status, lang);
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${styles.badge}`}
+      className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badgeClass}`}
     >
-      <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${styles.dot}`}
-      />
       {label}
     </span>
   );

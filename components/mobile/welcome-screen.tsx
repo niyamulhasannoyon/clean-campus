@@ -174,15 +174,7 @@ export function WelcomeScreen({
         <SmartMinimalHeader
           title={t.brand.name}
           titleAs="span"
-          subtitle={
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500"
-              />
-              {t.brand.cityLabel}
-            </span>
-          }
+          subtitle={t.brand.cityLabel}
           brandHref="/"
           maxWidthClass="max-w-6xl"
           bgClassName="bg-ledger-surface/90 backdrop-blur-md"
@@ -232,11 +224,7 @@ export function WelcomeScreen({
           <section className="mx-auto max-w-6xl px-6 pb-14 pt-10 lg:px-8 lg:pb-20 lg:pt-14">
             <div className="grid grid-cols-12 items-center gap-10 xl:gap-14">
               <div className="col-span-6">
-                <div className="eco-fade-up inline-flex items-center gap-2 rounded-full border border-ledger-glassBorder bg-ledger-canvas/85 px-3.5 py-1.5 text-xs font-semibold text-[var(--teal-link)] shadow-ledger">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-500"
-                  />
+                <div className="eco-fade-up inline-flex items-center rounded-full border border-ledger-glassBorder bg-ledger-canvas/85 px-3.5 py-1.5 text-xs font-semibold text-[var(--teal-link)] shadow-ledger">
                   <span>{t.welcome.badge}</span>
                 </div>
 
@@ -377,11 +365,7 @@ export function WelcomeScreen({
                       {t.welcome.liveZonesTitle}
                     </h2>
                   </div>
-                  <span className="inline-flex items-center gap-2 rounded-full border border-ledger-border bg-ledger-surface px-3 py-1.5 font-mono text-xs font-semibold text-ledger-secondary shadow-ledger">
-                    <span
-                      className="h-2 w-2 rounded-full bg-emerald-500"
-                      aria-hidden="true"
-                    />
+                  <span className="inline-flex items-center rounded-full border border-ledger-border bg-ledger-surface px-3 py-1.5 font-mono text-xs font-semibold text-ledger-secondary shadow-ledger">
                     {zones.length}{" "}
                     {lang === "bn"
                       ? "সক্রিয় ভবন ও জোন"

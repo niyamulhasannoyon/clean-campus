@@ -63,8 +63,7 @@ export function AuthSplitLayout({
 
         <div className="relative z-10 flex items-center justify-between">
           <Brand inverted subtitle={t.brand.tagline} />
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
-            <span className="h-2 w-2 rounded-full bg-emerald-300" aria-hidden="true" />
+          <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-white/95">
             {lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
           </span>
         </div>

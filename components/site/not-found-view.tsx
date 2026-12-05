@@ -141,11 +141,7 @@ export function NotFoundView() {
           className="eco-fade-up w-full rounded-3xl p-6 sm:p-10"
         >
           <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="inline-flex items-center gap-2 rounded-full border border-ledger-glassBorder bg-ledger-recessed px-3.5 py-1.5 font-mono text-xs font-semibold text-ledger-accentInk">
-              <span
-                className="inline-block h-2 w-2 rounded-full bg-ledger-ochre"
-                aria-hidden="true"
-              />
+            <div className="inline-flex items-center rounded-full border border-ledger-glassBorder bg-ledger-recessed px-3.5 py-1.5 font-mono text-xs font-semibold text-ledger-accentInk">
               <span>ERR 404 · {t.notFound.title.toUpperCase()}</span>
             </div>
 

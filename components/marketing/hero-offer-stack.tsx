@@ -140,13 +140,6 @@ export function HeroOfferStack() {
             style={{ animationDelay: `${idx * 1.4}s` }}
             className="eco-float-alt flex items-center gap-2 rounded-full border border-ledger-border bg-ledger-surface px-3 py-1.5 shadow-soft"
           >
-            <span
-              className="h-2 w-2 rounded-full"
-              style={{
-                backgroundColor:
-                  ISSUE_CATEGORY_META[chip.category].swatchColor,
-              }}
-            />
             <IssueCategoryGlyph category={chip.category} size={14} />
             <span className="text-[11px] font-semibold text-ledger-ink">
               {chip.label}

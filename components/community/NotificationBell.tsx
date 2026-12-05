@@ -253,10 +253,9 @@ export function NotificationBell({
                     </p>
                   </div>
                   {!item.readAt ? (
-                    <span
-                      aria-hidden="true"
-                      className="mt-1 h-2 w-2 shrink-0 rounded-full bg-ledger-forest"
-                    />
+                    <span className="mt-0.5 shrink-0 rounded-md bg-ledger-forest/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-ledger-accentInk">
+                      {lang === "bn" ? "নতুন" : "New"}
+                    </span>
                   ) : null}
                 </button>
               ))}
