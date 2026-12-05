@@ -9,7 +9,6 @@ import {
   Mic,
   RotateCcw,
   ScanLine,
-  Sparkles,
   Square,
   X,
 } from "lucide-react";
@@ -666,7 +665,7 @@ export function CreateCleaningReportForm({
               {analyzingPhoto ? (
                 <LoaderCircle size={13} className="animate-spin" />
               ) : (
-                <Sparkles size={13} />
+                <ScanLine size={13} aria-hidden="true" />
               )}
               {pf.reanalyzePhoto}
             </Button>

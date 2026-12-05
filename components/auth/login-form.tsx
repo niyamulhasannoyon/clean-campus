@@ -10,7 +10,6 @@ import {
   Lock,
   Mail,
   Smartphone,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -20,6 +19,7 @@ import { useForm } from "react-hook-form";
 import { useAuth } from "@/components/auth/auth-provider";
 import { PasswordField } from "@/components/auth/password-field";
 import { useLanguage } from "@/components/i18n/language-provider";
+import { BroomIcon } from "@/components/mobile/native-welcome";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -424,10 +424,9 @@ export function LoginForm({
             href="/register?role=STAFF"
             className="flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-recessed/60 px-3 text-xs font-semibold text-ledger-secondary transition hover:border-ledger-forest/35 hover:bg-ledger-surface hover:text-ledger-ink active:scale-[0.98]"
           >
-            <Sparkles
+            <BroomIcon
               size={14}
               className="text-ledger-accentInk"
-              aria-hidden="true"
             />
             <span>{t.roles.STAFF}</span>
           </Link>

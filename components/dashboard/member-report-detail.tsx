@@ -8,7 +8,6 @@ import {
   MapPin,
   Phone,
   RotateCcw,
-  Sparkles,
   Star,
   Trash2,
 } from "lucide-react";
@@ -292,7 +291,7 @@ export function MemberReportDetail({ reportId }: { reportId: string }) {
                           : "border border-ledger-border bg-ledger-recessed text-ledger-muted"
                       }`}
                     >
-                      <Sparkles size={13} />
+                      <CheckCircle2 size={13} aria-hidden="true" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-bold text-ledger-ink">

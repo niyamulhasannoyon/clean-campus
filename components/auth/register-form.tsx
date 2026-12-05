@@ -14,7 +14,6 @@ import {
   Mail,
   Phone,
   ShieldCheck,
-  Sparkles,
   UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,6 +25,7 @@ import { PasswordField } from "@/components/auth/password-field";
 import { PasswordStrength } from "@/components/auth/password-strength";
 import { RoleCard } from "@/components/auth/role-card";
 import { StepProgress } from "@/components/auth/step-progress";
+import { BroomIcon } from "@/components/mobile/native-welcome";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Field, SelectField } from "@/components/ui/field";
@@ -345,7 +345,7 @@ export function RegisterForm({
                 <RoleCard
                   title={t.roles.STAFF}
                   benefit={t.auth.staffRoleDesc}
-                  icon={Sparkles}
+                  icon={BroomIcon}
                   selected={role === "STAFF"}
                   onSelect={() => {
                     void triggerHaptic("light");

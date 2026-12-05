@@ -7,7 +7,6 @@ import {
   Home,
   LayoutDashboard,
   LogIn,
-  Sparkles,
   UserPlus,
 } from "lucide-react";
 import Link from "next/link";
@@ -72,7 +71,7 @@ export function NotFoundView() {
             lang === "bn"
               ? "ক্যাম্পাসের নির্ধারিত ভবন ও জোনসমূহ দেখুন"
               : "Explore covered campus buildings and zones",
-          icon: Sparkles,
+          icon: Compass,
         },
         {
           href: "/login",

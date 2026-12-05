@@ -2,11 +2,12 @@
 
 import {
   Building2,
+  CheckCircle2,
   Flag,
   MapPin,
   MoreHorizontal,
-  Sparkles,
   Trash2,
+  UserCheck,
 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -267,7 +268,19 @@ export function FeedPostCard({
       {/* Assigned Staff / Completion Note */}
       {post.assignedStaffName ? (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-2xl border border-ledger-border/80 bg-ledger-recessed/50 px-3 py-2 text-[11px]">
-          <Sparkles size={13} className="shrink-0 text-ledger-accentInk" />
+          {post.status === "COMPLETED" ? (
+            <CheckCircle2
+              size={13}
+              className="shrink-0 text-ledger-accentInk"
+              aria-hidden="true"
+            />
+          ) : (
+            <UserCheck
+              size={13}
+              className="shrink-0 text-ledger-accentInk"
+              aria-hidden="true"
+            />
+          )}
           <span className="font-semibold text-ledger-ink">
             {post.status === "COMPLETED"
               ? lang === "bn"

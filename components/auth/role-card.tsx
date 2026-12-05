@@ -1,10 +1,11 @@
-import { Check, type LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
+import type { ComponentType } from "react";
 
 interface RoleCardProps {
   title: string;
   benefit: string;
   selected: boolean;
-  icon: LucideIcon;
+  icon: ComponentType<{ size?: number; className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
   onSelect: () => void;
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, Camera, CheckCircle2, Sparkles } from "lucide-react";
+import { BellRing, Camera, CheckCircle2, UserCheck } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/i18n/language-provider";
 
@@ -31,7 +31,7 @@ export function HowItWorks() {
             title: "মামার কাজ গ্রহণ ও পরিষ্কার",
             description:
               "একজন কর্মী কাজটি গ্রহণ করেন (অন্যরা ডুপ্লিকেট কাজ নেয় না) এবং স্পট পরিষ্কার করেন।",
-            icon: Sparkles,
+            icon: UserCheck,
           },
           {
             number: "০৪",
@@ -61,7 +61,7 @@ export function HowItWorks() {
             title: "Staff accepts & cleans",
             description:
               "One staff member claims the task cleanly, preventing duplicates, and heads to the spot.",
-            icon: Sparkles,
+            icon: UserCheck,
           },
           {
             number: "04",

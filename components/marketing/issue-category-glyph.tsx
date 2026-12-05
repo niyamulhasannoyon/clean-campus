@@ -1,9 +1,9 @@
 import {
   AlertTriangle,
   Coffee,
+  Droplet,
   Droplets,
   Leaf,
-  Sparkles,
   Trash2,
 } from "lucide-react";
 import { ISSUE_CATEGORY_META } from "@/lib/constants";
@@ -51,7 +51,7 @@ export function IssueCategoryGlyph({
     return <Coffee size={size} style={{ color }} aria-hidden="true" />;
   }
   if (category === "WASHROOM_HYGIENE") {
-    return <Sparkles size={size} style={{ color }} aria-hidden="true" />;
+    return <Droplet size={size} style={{ color }} aria-hidden="true" />;
   }
   if (category === "LIQUID_SPILL") {
     return <Droplets size={size} style={{ color }} aria-hidden="true" />;

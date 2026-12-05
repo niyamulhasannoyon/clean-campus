@@ -57,6 +57,7 @@ export function MinimalHeaderActions({
 
 interface SmartMinimalHeaderProps {
   title?: string;
+  titleAs?: "h1" | "span";
   subtitle?: ReactNode;
   backHref?: string;
   backLabel?: string;
@@ -64,10 +65,12 @@ interface SmartMinimalHeaderProps {
   showNotifications?: boolean;
   extraRight?: ReactNode;
   maxWidthClass?: string;
+  bgClassName?: string;
 }
 
 export function SmartMinimalHeader({
   title = "Clean Campus",
+  titleAs = "h1",
   subtitle,
   backHref,
   backLabel = "Back",
@@ -75,14 +78,16 @@ export function SmartMinimalHeader({
   showNotifications = false,
   extraRight,
   maxWidthClass,
+  bgClassName = "bg-ledger-canvas",
 }: SmartMinimalHeaderProps) {
+  const TitleTag = titleAs;
   const brandContent = (
     <div className="flex min-w-0 flex-1 items-center gap-2.5">
       <BrandMark size={32} />
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-[16px] font-bold leading-tight tracking-[-0.02em] text-ledger-ink">
+        <TitleTag className="block truncate text-[16px] font-bold leading-tight tracking-[-0.02em] text-ledger-ink">
           {title}
-        </h1>
+        </TitleTag>
         {subtitle ? (
           <p className="mt-0.5 truncate text-[11px] font-medium leading-none text-ledger-muted">
             {subtitle}
@@ -93,7 +98,9 @@ export function SmartMinimalHeader({
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b border-ledger-border/80 bg-ledger-canvas pt-[env(safe-area-inset-top,0px)]">
+    <header
+      className={`sticky top-0 z-40 border-b border-ledger-border/80 ${bgClassName} pt-[env(safe-area-inset-top,0px)]`}
+    >
       <div
         className={`flex h-14 items-center justify-between gap-2 px-4 ${
           maxWidthClass ? `mx-auto w-full ${maxWidthClass}` : ""

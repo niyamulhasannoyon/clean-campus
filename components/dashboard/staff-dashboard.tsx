@@ -13,7 +13,6 @@ import {
   Phone,
   Search,
   ShieldAlert,
-  Sparkles,
   Star,
   User as UserIcon,
   Wrench,
@@ -519,9 +518,10 @@ export function StaffDashboard() {
             </div>
           ) : queueReports.length === 0 ? (
             <div className="rounded-3xl border border-dashed border-ledger-border bg-ledger-surface px-4 py-10 text-center">
-              <Sparkles
+              <CheckCircle2
                 size={24}
                 className="mx-auto mb-2 text-ledger-forest"
+                aria-hidden="true"
               />
               <p className="text-sm font-bold text-ledger-ink">
                 {t.staff.noQueueTitle}

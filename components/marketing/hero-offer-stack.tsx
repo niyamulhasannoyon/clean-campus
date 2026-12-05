@@ -1,4 +1,4 @@
-import { Building2, Camera, Check, CheckCircle2, ShieldCheck, Sparkles } from "lucide-react";
+import { Building2, Camera, Check, CheckCircle2, ShieldCheck, Star } from "lucide-react";
 import { IssueCategoryGlyph } from "@/components/marketing/issue-category-glyph";
 import { ISSUE_CATEGORY_META } from "@/lib/constants";
 import type { IssueCategory } from "@/types/campus";
@@ -122,7 +122,7 @@ export function HeroOfferStack() {
 
           <div className="mt-4 flex items-center justify-between text-xs text-ledger-secondary">
             <span className="flex items-center gap-1.5 font-medium">
-              <Sparkles size={14} className="text-ledger-accentInk" aria-hidden="true" />
+              <Star size={14} className="text-amber-500" aria-hidden="true" />
               Rated 5.0 by reporter
             </span>
             <span className="font-mono text-[11px] text-ledger-muted">
