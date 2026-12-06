@@ -25,6 +25,74 @@ export function isNativePlatform(): boolean {
   return Capacitor.isNativePlatform();
 }
 
+interface CapacitorPluginMethodHeader {
+  name?: string;
+}
+
+interface CapacitorPluginHeader {
+  name?: string;
+  methods?: CapacitorPluginMethodHeader[];
+}
+
+interface CapacitorRuntimeGlobal {
+  PluginHeaders?: CapacitorPluginHeader[];
+  Plugins?: {
+    PushNotifications?: {
+      isConfigured?: () => Promise<{ configured?: boolean; reason?: string }>;
+    };
+  };
+}
+
+function getCapacitorRuntimeGlobal(): CapacitorRuntimeGlobal | null {
+  if (typeof window === "undefined") return null;
+  return (
+    (window as unknown as { Capacitor?: CapacitorRuntimeGlobal }).Capacitor ??
+    null
+  );
+}
+
+/**
+ * Checks Capacitor's injected PluginHeaders metadata so older native binaries
+ * never have unimplemented native methods invoked across the bridge.
+ */
+export function hasNativePluginMethod(
+  pluginName: string,
+  methodName: string,
+): boolean {
+  const headers = getCapacitorRuntimeGlobal()?.PluginHeaders;
+  if (!Array.isArray(headers)) return false;
+  const pluginHeader = headers.find((header) => header?.name === pluginName);
+  if (!pluginHeader || !Array.isArray(pluginHeader.methods)) return false;
+  return pluginHeader.methods.some((method) => method?.name === methodName);
+}
+
+/**
+ * Returns true only when the native shell exposes SafePushNotificationsPlugin
+ * and reports that Firebase Cloud Messaging is configured for this build.
+ */
+export async function isNativePushConfigured(): Promise<boolean> {
+  if (!Capacitor.isNativePlatform()) return false;
+  if (!Capacitor.isPluginAvailable("PushNotifications")) return false;
+
+  // Legacy builds (<= v1.2.10) lack SafePushNotificationsPlugin.isConfigured()
+  // and crash natively if PushNotifications.register() runs without google-services.json.
+  if (!hasNativePluginMethod("PushNotifications", "isConfigured")) {
+    return false;
+  }
+
+  const pushPlugin = getCapacitorRuntimeGlobal()?.Plugins?.PushNotifications;
+  if (typeof pushPlugin?.isConfigured !== "function") {
+    return false;
+  }
+
+  try {
+    const result = await pushPlugin.isConfigured();
+    return Boolean(result?.configured);
+  } catch {
+    return false;
+  }
+}
+
 export async function syncNativeStatusBar(theme: "light" | "dark"): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 

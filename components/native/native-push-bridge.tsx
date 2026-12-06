@@ -7,7 +7,7 @@ import { useEffect, useRef } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch } from "@/lib/api-client";
-import { savePushToken } from "@/lib/native";
+import { isNativePushConfigured, savePushToken } from "@/lib/native";
 
 const ANDROID_CHANNEL_ID = "cleancampus_updates";
 
@@ -47,6 +47,11 @@ export function NativePushBridge() {
 
     const setupPush = async () => {
       try {
+        const pushConfigured = await isNativePushConfigured();
+        if (cancelled || !pushConfigured) {
+          return;
+        }
+
         if (Capacitor.getPlatform() === "android") {
           await PushNotifications.createChannel({
             id: ANDROID_CHANNEL_ID,

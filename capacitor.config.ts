@@ -37,7 +37,6 @@ const config: CapacitorConfig = {
     Keyboard: {
       resize: "body" as KeyboardResize,
       style: "LIGHT" as KeyboardStyle,
-      resizeOnFullScreen: true,
     },
   },
 };

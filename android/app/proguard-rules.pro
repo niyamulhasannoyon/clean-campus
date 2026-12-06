@@ -7,6 +7,7 @@
 -keep class com.capacitorjs.** { *; }
 -keepclassmembers class com.capacitorjs.** { *; }
 -keep class bd.cleancampus.app.** { *; }
+-keepclassmembers class bd.cleancampus.app.** { *; }
 
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
