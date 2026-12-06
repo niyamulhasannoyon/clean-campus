@@ -2,6 +2,7 @@
 
 import { BellRing, Camera, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
+import { MobileApkCompactStrip } from "@/components/download/mobile-apk-card";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { GradientBlob, TabVisibilityWatcher } from "@/components/marketing/gradient-blob";
 import { HeroOfferStack } from "@/components/marketing/hero-offer-stack";
@@ -39,6 +40,11 @@ export function AuthSplitLayout({
             <div className="rounded-3xl border border-ledger-border bg-ledger-surface p-5 shadow-soft max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none sm:p-7">
               {children}
             </div>
+            <MobileApkCompactStrip
+              title={t.download.authCardTitle}
+              subtitle={t.download.authCardSubtitle}
+              className="mt-5 lg:hidden"
+            />
           </main>
         </div>
       </div>

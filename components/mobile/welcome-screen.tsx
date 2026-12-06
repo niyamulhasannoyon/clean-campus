@@ -45,7 +45,11 @@ import type { AnonymizedTeaserItem } from "@/types/community";
 
 type InfoModalType = "support" | "terms" | "privacy" | null;
 
-function MobileWelcomeSkeleton() {
+function MobileWelcomeSkeleton({
+  showApkPlaceholder = false,
+}: {
+  showApkPlaceholder?: boolean;
+}) {
   return (
     <div className="flex min-h-[100dvh] flex-col justify-between bg-ledger-surface text-ledger-ink">
       <header className="sticky top-0 z-40 border-b border-ledger-border/80 bg-ledger-surface pt-[env(safe-area-inset-top,0px)]">
@@ -69,6 +73,9 @@ function MobileWelcomeSkeleton() {
           <SkeletonBlock className="h-[7.5rem] w-full rounded-[1.375rem]" />
           <SkeletonBlock className="h-[7.5rem] w-full rounded-[1.375rem]" />
         </div>
+        {showApkPlaceholder ? (
+          <SkeletonBlock className="mt-5 h-[7.25rem] w-full rounded-[1.375rem]" />
+        ) : null}
       </main>
       <footer className="px-6 pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] pt-3 text-center">
         <SkeletonBlock className="mx-auto h-6 w-48 rounded-lg" />
@@ -107,11 +114,18 @@ export function WelcomeScreen({
   zones = [],
   teasers = [],
   apkVersion = null,
+  apkSizeBytes = null,
+  apkFileName = null,
+  apkAvailable,
 }: {
   zones?: CampusZoneItem[];
   teasers?: AnonymizedTeaserItem[];
   apkVersion?: string | null;
+  apkSizeBytes?: number | null;
+  apkFileName?: string | null;
+  apkAvailable?: boolean;
 }) {
+  const resolvedApkAvailable = apkAvailable ?? Boolean(apkVersion);
   const { user, loading } = useAuth();
   const { lang, t } = useLanguage();
   const router = useRouter();
@@ -137,7 +151,7 @@ export function WelcomeScreen({
     return (
       <>
         <div className="md:hidden">
-          <MobileWelcomeSkeleton />
+          <MobileWelcomeSkeleton showApkPlaceholder />
         </div>
         <DesktopWelcomeSkeleton />
       </>
@@ -165,7 +179,13 @@ export function WelcomeScreen({
     <>
       <TabVisibilityWatcher />
       <div className="md:hidden">
-        <NativeWelcome />
+        <NativeWelcome
+          showApkDownload
+          apkVersion={apkVersion}
+          apkSizeBytes={apkSizeBytes}
+          apkFileName={apkFileName}
+          apkAvailable={resolvedApkAvailable}
+        />
       </div>
 
       <div className="relative hidden min-h-[100dvh] flex-col overflow-x-clip bg-ledger-surface text-ledger-ink md:flex">

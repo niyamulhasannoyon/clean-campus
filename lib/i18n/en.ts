@@ -189,7 +189,24 @@ export const en = {
     installStep3:
       "If prompted, allow 'Install unknown apps' for your browser, then tap Install.",
     backToHome: "Back to Clean Campus",
+    backToDashboard: "Back to dashboard",
+    openDashboard: "Open Dashboard",
     unavailable: "APK build is currently being prepared. Please check back shortly.",
+    mobileCardTitle: "Clean Campus Android App",
+    mobileCardSubtitle: "One-tap camera, Bangla voice & push alerts",
+    installGuide: "Install guide",
+    downloadingTitle: "Starting APK download...",
+    downloadingDesc:
+      "Open the downloaded file and allow 'Install unknown apps' if prompted.",
+    bannerTitle: "Clean Campus APK",
+    bannerSubtitle: "Push alerts & fast camera",
+    getApk: "Get APK",
+    dismissBanner: "Dismiss Android app prompt",
+    authCardTitle: "Clean Campus APK",
+    authCardSubtitle: "Push alerts & fast camera",
+    profileCardDesc:
+      "Install the official Android APK for one-tap camera reporting, Bangla voice auto-fill, and instant push notifications.",
+    checkReleases: "Check Releases",
   },
   notFound: {
     code: "404",

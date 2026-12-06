@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { GoogleLogoIcon } from "@/components/auth/google-sign-in-button";
+import { ProfileApkCard } from "@/components/download/mobile-apk-card";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
@@ -771,6 +772,9 @@ export function ProfileTab(
           )}
         </Button>
       </form>
+
+      {/* Android App Download (Web only) */}
+      <ProfileApkCard />
 
       {/* Sign out */}
       <div className="pt-1">

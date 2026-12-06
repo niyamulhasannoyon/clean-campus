@@ -6,29 +6,48 @@ import {
   Download,
   ExternalLink,
   FileCheck2,
+  LayoutDashboard,
   PackageCheck,
   ShieldCheck,
 } from "lucide-react";
 import Link from "next/link";
+import { useAuth } from "@/components/auth/auth-provider";
 import { CopyChecksumButton } from "@/components/download/copy-checksum-button";
+import { formatApkSize } from "@/components/download/mobile-apk-card";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { GradientBlob } from "@/components/marketing/gradient-blob";
 import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
 import { BrandMark } from "@/components/site/brand";
+import { useToast } from "@/components/ui/toast";
 import type { AppReleaseInfo } from "@/lib/app-release";
+import { getDashboardPathForRole } from "@/lib/geo";
+import { triggerHaptic } from "@/lib/native";
 
 function formatBytes(bytes: number | null): string {
-  if (!bytes || bytes <= 0) return "—";
-  const mb = bytes / (1024 * 1024);
-  return `${mb.toFixed(1)} MB`;
+  return formatApkSize(bytes) ?? "—";
 }
 
 export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
+  const { user } = useAuth();
   const { lang, t, formatDate } = useLanguage();
+  const { showToast } = useToast();
+
+  const backHref = user ? getDashboardPathForRole(user.role) : "/";
+  const backLabel = user ? t.download.backToDashboard : t.download.backToHome;
 
   const releasedText = release.publishedAt
     ? formatDate(release.publishedAt)
     : t.statuses.PENDING;
+
+  const handleDownloadStart = () => {
+    void triggerHaptic("light");
+    showToast({
+      title: t.download.downloadingTitle,
+      description: t.download.downloadingDesc,
+      tone: "success",
+      durationMs: 5200,
+    });
+  };
 
   return (
     <div className="relative min-h-[100dvh] overflow-x-clip bg-ledger-canvas text-ledger-ink">
@@ -36,11 +55,12 @@ export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
 
       {/* Top Navigation */}
       <SmartMinimalHeader
-        title="Clean Campus"
+        title={t.brand.name}
+        titleAs="span"
         subtitle={release.available ? `APK v${release.versionName}` : t.nav.downloadApk}
-        backHref="/"
-        backLabel={t.download.backToHome}
-        brandHref="/"
+        backHref={backHref}
+        backLabel={backLabel}
+        brandHref={backHref}
         maxWidthClass="max-w-5xl"
       />
 
@@ -73,6 +93,8 @@ export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
                 {release.available ? (
                   <a
                     href={release.directEndpointPath}
+                    download={release.fileName}
+                    onClick={handleDownloadStart}
                     className="eco-btn-shimmer group inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-2xl bg-ledger-forest px-6 text-[15px] font-semibold text-ledger-forestInk shadow-soft transition-[transform,background-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:bg-ledger-forestHover hover:shadow-glow active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ledger-ringFocus"
                   >
                     <Download size={18} aria-hidden="true" />
@@ -80,7 +102,7 @@ export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
                       {t.download.downloadBtn} ({release.tagName})
                     </span>
                     {release.sizeBytes ? (
-                      <span className="rounded-lg bg-white/15 px-2 py-0.5 font-mono text-xs font-medium">
+                      <span className="shrink-0 whitespace-nowrap rounded-lg bg-white/15 px-2 py-0.5 font-mono text-xs font-medium">
                         {formatBytes(release.sizeBytes)}
                       </span>
                     ) : null}
@@ -272,17 +294,31 @@ export function DownloadPageClient({ release }: { release: AppReleaseInfo }) {
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/register"
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas px-4 text-xs font-semibold text-ledger-ink transition hover:bg-ledger-recessed"
-            >
-              <CheckCircle2
-                size={15}
-                className="text-ledger-accentInk"
-                aria-hidden="true"
-              />
-              <span>{t.common.createAccount}</span>
-            </Link>
+            {user ? (
+              <Link
+                href={backHref}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas px-4 text-xs font-semibold text-ledger-ink transition hover:bg-ledger-recessed"
+              >
+                <LayoutDashboard
+                  size={15}
+                  className="text-ledger-accentInk"
+                  aria-hidden="true"
+                />
+                <span>{t.download.openDashboard}</span>
+              </Link>
+            ) : (
+              <Link
+                href="/register"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas px-4 text-xs font-semibold text-ledger-ink transition hover:bg-ledger-recessed"
+              >
+                <CheckCircle2
+                  size={15}
+                  className="text-ledger-accentInk"
+                  aria-hidden="true"
+                />
+                <span>{t.common.createAccount}</span>
+              </Link>
+            )}
           </div>
         </section>
       </main>

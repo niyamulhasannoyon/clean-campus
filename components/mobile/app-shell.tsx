@@ -3,6 +3,8 @@
 import { LoaderCircle } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { MobileApkCompactStrip } from "@/components/download/mobile-apk-card";
+import { useLanguage } from "@/components/i18n/language-provider";
 import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
 import { triggerHaptic } from "@/lib/native";
 
@@ -40,6 +42,7 @@ export function MobileAppShell<T extends string>({
   onTabChange,
   children,
 }: MobileAppShellProps<T>) {
+  const { t } = useLanguage();
   const visibleTabs = tabs.slice(0, 4);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
@@ -198,6 +201,13 @@ export function MobileAppShell<T extends string>({
               </div>
             </div>
           ) : null}
+
+          <MobileApkCompactStrip
+            title={t.download.bannerTitle}
+            subtitle={t.download.bannerSubtitle}
+            dismissible
+            className="mb-3.5 md:hidden"
+          />
 
           {children}
         </main>

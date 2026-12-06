@@ -89,6 +89,9 @@ export default async function HomePage() {
       zones={zones}
       teasers={teasers}
       apkVersion={latestRelease?.available ? latestRelease.tagName : null}
+      apkSizeBytes={latestRelease?.available ? latestRelease.sizeBytes : null}
+      apkFileName={latestRelease?.available ? latestRelease.fileName : null}
+      apkAvailable={Boolean(latestRelease?.available)}
     />
   );
 }
