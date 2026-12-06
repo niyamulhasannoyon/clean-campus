@@ -1,9 +1,14 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/components/i18n/language-provider";
-import { isNativePlatform, openExternalUrl, triggerHaptic } from "@/lib/native";
+import {
+  clearAuthToken,
+  isNativePlatform,
+  openExternalUrl,
+  triggerHaptic,
+} from "@/lib/native";
 
 export function GoogleLogoIcon({ size = 18 }: { size?: number }) {
   return (
@@ -47,15 +52,34 @@ export function GoogleSignInButton({
 }: GoogleSignInButtonProps) {
   const { lang, t } = useLanguage();
   const [redirecting, setRedirecting] = useState(false);
+  const redirectingRef = useRef(false);
+  const resetTimerRef = useRef<number | null>(null);
+  const onRedirectStateChangeRef = useRef(onRedirectStateChange);
+  onRedirectStateChangeRef.current = onRedirectStateChange;
+
+  const clearResetTimer = () => {
+    if (resetTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
+  };
 
   useEffect(() => {
-    const handlePageShow = () => {
+    const resetRedirectState = () => {
+      clearResetTimer();
+      redirectingRef.current = false;
       setRedirecting(false);
-      onRedirectStateChange?.(false);
+      onRedirectStateChangeRef.current?.(false);
     };
-    window.addEventListener("pageshow", handlePageShow);
-    return () => window.removeEventListener("pageshow", handlePageShow);
-  }, [onRedirectStateChange]);
+
+    window.addEventListener("pageshow", resetRedirectState);
+    window.addEventListener("pagehide", clearResetTimer);
+    return () => {
+      clearResetTimer();
+      window.removeEventListener("pageshow", resetRedirectState);
+      window.removeEventListener("pagehide", clearResetTimer);
+    };
+  }, []);
 
   const safeNext =
     nextPath && nextPath.startsWith("/") && !nextPath.startsWith("//")
@@ -64,7 +88,9 @@ export function GoogleSignInButton({
 
   const googleAuthPath =
     mode === "admin"
-      ? "/api/auth/google/admin"
+      ? safeNext
+        ? `/api/auth/google/admin?next=${encodeURIComponent(safeNext)}`
+        : "/api/auth/google/admin"
       : safeNext
         ? `/api/auth/google?next=${encodeURIComponent(safeNext)}`
         : "/api/auth/google";
@@ -94,20 +120,32 @@ export function GoogleSignInButton({
       ) : null}
 
       <a
-        href={isDisabled ? undefined : googleAuthPath}
+        href={disabled ? undefined : googleAuthPath}
         aria-disabled={isDisabled}
         onClick={(e) => {
-          if (isDisabled) {
+          if (isDisabled || redirectingRef.current) {
             e.preventDefault();
             return;
           }
+
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+            void triggerHaptic("light");
+            onStart?.();
+            return;
+          }
+
+          e.preventDefault();
           void triggerHaptic("light");
           onStart?.();
+          redirectingRef.current = true;
           setRedirecting(true);
-          onRedirectStateChange?.(true);
+          onRedirectStateChangeRef.current?.(true);
 
-          if (isNativePlatform() && typeof window !== "undefined") {
-            e.preventDefault();
+          if (typeof window === "undefined") {
+            return;
+          }
+
+          if (isNativePlatform()) {
             const base =
               process.env.NEXT_PUBLIC_API_URL?.trim().replace(/\/$/, "") ||
               window.location.origin;
@@ -115,11 +153,24 @@ export function GoogleSignInButton({
             void openExternalUrl(
               `${base}${googleAuthPath}${separator}platform=android`,
             );
-            setTimeout(() => {
+            clearResetTimer();
+            resetTimerRef.current = window.setTimeout(() => {
+              redirectingRef.current = false;
               setRedirecting(false);
-              onRedirectStateChange?.(false);
+              onRedirectStateChangeRef.current?.(false);
             }, 1500);
+            return;
           }
+
+          clearResetTimer();
+          resetTimerRef.current = window.setTimeout(() => {
+            redirectingRef.current = false;
+            setRedirecting(false);
+            onRedirectStateChangeRef.current?.(false);
+          }, 12000);
+          // Drop any stale web localStorage Bearer token so it cannot override the new OAuth session cookie.
+          void clearAuthToken();
+          window.location.assign(googleAuthPath);
         }}
         className={`mt-2 inline-flex h-[48px] w-full items-center justify-center gap-2.5 rounded-2xl border border-ledger-border bg-ledger-surface px-4 text-sm font-semibold text-ledger-ink transition hover:bg-ledger-recessed active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ledger-ringFocus ${
           isDisabled ? "pointer-events-none opacity-65" : ""

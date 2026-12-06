@@ -131,8 +131,14 @@ export function LoginForm({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const errorCode = new URLSearchParams(window.location.search).get("error");
-    if (errorCode && GOOGLE_ERROR_MESSAGES[errorCode]) {
-      setSubmitError(GOOGLE_ERROR_MESSAGES[errorCode]);
+    if (!errorCode) return;
+    const mappedMessage =
+      GOOGLE_ERROR_MESSAGES[errorCode] ??
+      (errorCode.startsWith("google_")
+        ? "Unable to complete Google sign-in. Please try again."
+        : "");
+    if (mappedMessage) {
+      setSubmitError(mappedMessage);
     }
   }, []);
 
