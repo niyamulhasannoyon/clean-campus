@@ -199,12 +199,12 @@ export function WelcomeScreen({
               ) : null}
               <Link
                 href="/download"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas/70 px-3 text-xs font-semibold text-ledger-ink transition hover:border-[var(--teal-link)]/40 hover:bg-ledger-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal-link)]"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas/70 px-3 text-xs font-semibold text-ledger-ink transition hover:border-ledger-tealLink/40 hover:bg-ledger-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-tealLink"
               >
                 <Download size={13} aria-hidden="true" />
                 <span>{t.nav.downloadApk}</span>
                 {apkVersion ? (
-                  <span className="rounded-md bg-[var(--teal-card)]/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--teal-link)]">
+                  <span className="rounded-md bg-ledger-teal/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ledger-tealLink">
                     {apkVersion}
                   </span>
                 ) : null}
@@ -377,10 +377,10 @@ export function WelcomeScreen({
               <div className="grid grid-cols-3 gap-3 lg:grid-cols-5">
                 {zones.slice(0, 10).map((zone, index) => (
                   <Reveal key={zone.id} delayMs={index * 30}>
-                    <article className="flex h-full flex-col justify-between rounded-2xl border border-ledger-border bg-ledger-surface p-4 shadow-ledger transition hover:-translate-y-0.5 hover:border-[var(--teal-link)]/35 hover:shadow-soft">
+                    <article className="flex h-full flex-col justify-between rounded-2xl border border-ledger-border bg-ledger-surface p-4 shadow-ledger transition hover:-translate-y-0.5 hover:border-ledger-tealLink/35 hover:shadow-soft">
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="rounded-lg bg-[var(--teal-card)]/10 px-2 py-0.5 font-mono text-xs font-bold text-[var(--teal-link)]">
+                          <span className="rounded-lg bg-ledger-teal/15 px-2 py-0.5 font-mono text-xs font-bold text-ledger-tealLink">
                             {zone.code}
                           </span>
                           <Building2
@@ -444,7 +444,7 @@ export function WelcomeScreen({
                     <Link
                       key={item.id}
                       href={`/community/posts/${item.id}`}
-                      className="group flex flex-col justify-between rounded-2xl border border-ledger-border bg-ledger-surface p-4 shadow-ledger transition hover:-translate-y-0.5 hover:border-[var(--teal-link)]/35 hover:shadow-soft"
+                      className="group flex flex-col justify-between rounded-2xl border border-ledger-border bg-ledger-surface p-4 shadow-ledger transition hover:-translate-y-0.5 hover:border-ledger-tealLink/35 hover:shadow-soft"
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2">

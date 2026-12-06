@@ -47,7 +47,7 @@ export function RoleChoiceCards({
       <Link
         href="/register?role=MEMBER"
         onClick={() => void triggerHaptic("light")}
-        className="group flex min-h-[7.5rem] w-full items-center gap-5 rounded-[1.375rem] bg-[var(--teal-card)] px-6 py-5 text-[var(--teal-card-fg)] shadow-soft transition-[transform,background-color,box-shadow] duration-150 hover:bg-[var(--teal-card-hover)] hover:shadow-elevated active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--teal-card)]/35 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-surface"
+        className="group flex min-h-[7.5rem] w-full items-center gap-5 rounded-[1.375rem] bg-[var(--teal-card)] px-6 py-5 text-[var(--teal-card-fg)] shadow-soft transition-[transform,background-color,box-shadow] duration-150 hover:bg-[var(--teal-card-hover)] hover:shadow-elevated active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ledger-teal/35 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-surface"
       >
         <GraduationCap
           className="h-9 w-9 shrink-0 text-white transition-transform duration-150 group-hover:scale-105"
@@ -77,7 +77,7 @@ export function RoleChoiceCards({
       <Link
         href="/register?role=STAFF"
         onClick={() => void triggerHaptic("light")}
-        className="group flex min-h-[7.5rem] w-full items-center gap-5 rounded-[1.375rem] border border-[var(--role-card-border)] bg-ledger-surface px-6 py-5 text-ledger-ink shadow-ledger transition-[transform,border-color,background-color,box-shadow] duration-150 hover:border-[var(--teal-link)]/50 hover:bg-ledger-recessed/40 hover:shadow-soft active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--teal-link)]/30 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-surface"
+        className="group flex min-h-[7.5rem] w-full items-center gap-5 rounded-[1.375rem] border border-[var(--role-card-border)] bg-ledger-surface px-6 py-5 text-ledger-ink shadow-ledger transition-[transform,border-color,background-color,box-shadow] duration-150 hover:border-ledger-tealLink/50 hover:bg-ledger-recessed/40 hover:shadow-soft active:scale-[0.985] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ledger-tealLink/30 focus-visible:ring-offset-2 focus-visible:ring-offset-ledger-surface"
       >
         <BroomIcon className="h-9 w-9 shrink-0 text-ledger-ink transition-transform duration-150 group-hover:scale-105" />
         <span className="min-w-0 flex-1">
