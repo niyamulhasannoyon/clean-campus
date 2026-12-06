@@ -18,6 +18,7 @@ import {
   Wrench,
   X,
 } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -73,8 +74,17 @@ export function StaffDashboard() {
   const { user } = useAuth();
   const { lang, t } = useLanguage();
   const { showToast } = useToast();
+  const searchParams = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<StaffTab>("queue");
+  const initialTabParam = searchParams.get("tab");
+  const resolvedInitialTab: StaffTab =
+    initialTabParam === "tasks" ||
+    initialTabParam === "cleaned" ||
+    initialTabParam === "profile"
+      ? initialTabParam
+      : "queue";
+
+  const [activeTab, setActiveTab] = useState<StaffTab>(resolvedInitialTab);
   const [zones, setZones] = useState<CampusZoneItem[]>([]);
   const [queueReports, setQueueReports] = useState<CleaningReportItem[]>([]);
   const [myTasks, setMyTasks] = useState<CleaningReportItem[]>([]);
@@ -110,10 +120,32 @@ export function StaffDashboard() {
 
   const afterFileRef = useRef<HTMLInputElement | null>(null);
   const afterCameraRef = useRef<HTMLInputElement | null>(null);
+  const afterPreviewUrlsRef = useRef<Set<string>>(new Set());
 
-  useProfileTabReturnEffect(() => {
-    void loadStaffData(false);
-  });
+  const revokeAfterPreviewUrl = useCallback((url: string) => {
+    afterPreviewUrlsRef.current.delete(url);
+    if (url.startsWith("blob:")) {
+      URL.revokeObjectURL(url);
+    }
+  }, []);
+
+  const clearAfterPhotos = useCallback(() => {
+    afterPreviewUrlsRef.current.forEach((url) => {
+      if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+    });
+    afterPreviewUrlsRef.current.clear();
+    setAfterPhotos([]);
+  }, []);
+
+  useEffect(() => {
+    const previewUrls = afterPreviewUrlsRef.current;
+    return () => {
+      previewUrls.forEach((url) => {
+        if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      });
+      previewUrls.clear();
+    };
+  }, []);
 
   const loadStaffData = useCallback(
     async (withSpinner = false) => {
@@ -170,6 +202,13 @@ export function StaffDashboard() {
     return () => clearTimeout(timer);
   }, [loadStaffData]);
 
+  const handleOpenProfileTab = useCallback(() => {
+    setActiveTab("profile");
+    void loadStaffData(false);
+  }, [loadStaffData]);
+
+  useProfileTabReturnEffect(handleOpenProfileTab);
+
   const sseConnected = useRealtimeEvents(() => {
     void loadStaffData(false);
   }, true);
@@ -221,23 +260,22 @@ export function StaffDashboard() {
         ...prev,
         { id: slotId, previewUrl, uploadedUrl: null, uploading: true },
       ]);
+      afterPreviewUrlsRef.current.add(previewUrl);
 
       try {
         const compressed = await compressImageFileToBlob(file);
         const fd = new FormData();
         fd.append("file", compressed.file);
-        fd.append("folder", "reports");
+        fd.append("thumb", compressed.thumb);
+        fd.append("purpose", "after");
 
-        const res = await fetch("/api/uploads/image", {
+        const { response: res, result: json } = await apiFetch<{
+          url: string;
+          thumbUrl: string;
+        }>("/api/uploads/image", {
           method: "POST",
-          credentials: "include",
           body: fd,
         });
-        const json = (await res.json()) as {
-          success: boolean;
-          data?: { url: string };
-          error?: { message: string };
-        };
         if (!res.ok || !json.success || !json.data?.url) {
           throw new Error(json.error?.message ?? "Upload failed");
         }
@@ -250,6 +288,7 @@ export function StaffDashboard() {
           ),
         );
       } catch (err) {
+        revokeAfterPreviewUrl(previewUrl);
         setAfterPhotos((prev) => prev.filter((slot) => slot.id !== slotId));
         showToast({
           title:
@@ -342,7 +381,7 @@ export function StaffDashboard() {
         tone: "success",
       });
       setCompletingTask(null);
-      setAfterPhotos([]);
+      clearAfterPhotos();
       setCompletionNote("");
       await loadStaffData(false);
       setActiveTab("cleaned");
@@ -547,7 +586,7 @@ export function StaffDashboard() {
                         <StatusBadge status={item.status} />
                       </div>
                       <span className="text-[11px] text-ledger-muted">
-                        {formatRelativeTime(item.createdAt)}
+                        {formatRelativeTime(item.createdAt, lang)}
                       </span>
                     </div>
 
@@ -856,7 +895,10 @@ export function StaffDashboard() {
       <BottomSheet
         open={Boolean(completingTask)}
         onClose={() => {
-          if (!completeBusy) setCompletingTask(null);
+          if (!completeBusy) {
+            setCompletingTask(null);
+            clearAfterPhotos();
+          }
         }}
         title={t.staff.completeSheetTitle}
         subtitle={
@@ -912,11 +954,12 @@ export function StaffDashboard() {
                   )}
                   <button
                     type="button"
-                    onClick={() =>
+                    onClick={() => {
+                      revokeAfterPreviewUrl(slot.previewUrl);
                       setAfterPhotos((prev) =>
                         prev.filter((p) => p.id !== slot.id),
-                      )
-                    }
+                      );
+                    }}
                     className="absolute right-1 top-1 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white"
                   >
                     <X size={12} />
@@ -971,7 +1014,7 @@ export function StaffDashboard() {
               rows={2}
               value={completionNote}
               onChange={(e) => setCompletionNote(e.target.value)}
-              maxLength={400}
+              maxLength={300}
               placeholder={
                 lang === "bn"
                   ? "ঐচ্ছিক মন্তব্য লিখুন..."

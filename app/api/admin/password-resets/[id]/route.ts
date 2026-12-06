@@ -7,6 +7,7 @@ import {
   validationErrorResponse,
 } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 
 const patchResetSchema = z.object({
@@ -32,9 +33,42 @@ export async function PATCH(
 
   const { id } = await context.params;
   try {
-    const updated = await prisma.passwordResetRequest.update({
+    const existing = await prisma.passwordResetRequest.findUnique({
       where: { id },
-      data: { status: parsed.data.status },
+      select: { id: true, status: true, identifier: true },
+    });
+    if (!existing) {
+      return errorResponse(
+        "NOT_FOUND",
+        "Password reset request not found.",
+        404,
+      );
+    }
+
+    const updated = await prisma.$transaction(async (tx) => {
+      const next = await tx.passwordResetRequest.update({
+        where: { id },
+        data: { status: parsed.data.status },
+      });
+      await tx.adminAuditLog.create({
+        data: {
+          adminId: auth.user.id,
+          action: "ADMIN_UPDATE_PASSWORD_RESET",
+          targetType: "PASSWORD_RESET",
+          targetId: id,
+          meta: {
+            identifier: existing.identifier,
+            previousStatus: existing.status,
+            nextStatus: next.status,
+          },
+        },
+      });
+      return next;
+    });
+
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "overview" },
     });
 
     return successResponse({

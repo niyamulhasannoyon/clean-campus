@@ -63,10 +63,6 @@ export function MemberDashboard() {
   const [loading, setLoading] = useState(true);
   const [refreshSignal, setRefreshSignal] = useState(0);
 
-  useProfileTabReturnEffect(() => {
-    void loadData(false);
-  });
-
   const loadData = useCallback(async (withSpinner = false) => {
     if (withSpinner) setLoading(true);
     try {
@@ -97,6 +93,13 @@ export function MemberDashboard() {
       setLoading(false);
     }
   }, []);
+
+  const handleOpenProfileTab = useCallback(() => {
+    setActiveTab("profile");
+    void loadData(false);
+  }, [loadData]);
+
+  useProfileTabReturnEffect(handleOpenProfileTab);
 
   useEffect(() => {
     void loadData(true);

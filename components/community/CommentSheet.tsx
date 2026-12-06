@@ -226,10 +226,22 @@ export function CommentSheet({
         setComments((prev) =>
           prev
             .filter((c) => c.id !== commentId)
-            .map((c) => ({
-              ...c,
-              replies: c.replies?.filter((r) => r.id !== commentId),
-            })),
+            .map((c) => {
+              const filteredReplies = c.replies?.filter(
+                (r) => r.id !== commentId,
+              );
+              const removedReply =
+                c.replies !== undefined &&
+                filteredReplies !== undefined &&
+                filteredReplies.length < c.replies.length;
+              return {
+                ...c,
+                replies: filteredReplies,
+                replyCount: removedReply
+                  ? Math.max(0, c.replyCount - 1)
+                  : c.replyCount,
+              };
+            }),
         );
         onCommentCountChange(post.id, commentCount);
       } else if (
@@ -375,10 +387,20 @@ export function CommentSheet({
     setComments((prev) =>
       prev
         .filter((c) => c.id !== commentId)
-        .map((c) => ({
-          ...c,
-          replies: c.replies?.filter((r) => r.id !== commentId),
-        })),
+        .map((c) => {
+          const filteredReplies = c.replies?.filter((r) => r.id !== commentId);
+          const removedReply =
+            c.replies !== undefined &&
+            filteredReplies !== undefined &&
+            filteredReplies.length < c.replies.length;
+          return {
+            ...c,
+            replies: filteredReplies,
+            replyCount: removedReply
+              ? Math.max(0, c.replyCount - 1)
+              : c.replyCount,
+          };
+        }),
     );
     onCommentCountChange(post.id, result.data.commentCount);
     showToast({ title: "Comment removed", tone: "ochre" });

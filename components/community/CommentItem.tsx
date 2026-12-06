@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Avatar } from "@/components/community/Avatar";
+import { useLanguage } from "@/components/i18n/language-provider";
 import {
   COMMENT_MAX_LENGTH,
   formatRelativeTime,
@@ -45,6 +46,7 @@ export function CommentItem({
   onToggleLike,
   onReport,
 }: CommentItemProps) {
+  const { lang } = useLanguage();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(comment.body);
   const [editError, setEditError] = useState("");
@@ -123,7 +125,7 @@ export function CommentItem({
                 {roleBadgeLabel}
               </span>
               <span className="text-[10px] text-ledger-muted">
-                · {formatRelativeTime(comment.createdAt)}
+                · {formatRelativeTime(comment.createdAt, lang)}
               </span>
               {comment.editedAt ? (
                 <span className="text-[10px] text-ledger-muted">(edited)</span>

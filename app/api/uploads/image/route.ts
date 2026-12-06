@@ -19,6 +19,14 @@ export async function POST(request: NextRequest) {
   const auth = await authenticateRequest(request);
   if (auth.error) return auth.error;
 
+  if (auth.rawUser.isSuspended) {
+    return errorResponse(
+      "ACCOUNT_SUSPENDED",
+      "Your account is currently suspended in read-only mode.",
+      403,
+    );
+  }
+
   const rl = await checkRateLimit({
     key: `upload:image:${auth.user.id}`,
     limit: 30,

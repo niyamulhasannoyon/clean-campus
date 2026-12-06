@@ -146,6 +146,28 @@ export async function completeCleaningReport(params: {
   const { reportId, staffId, afterPhotos, completionNote } = params;
 
   const updated = await prisma.$transaction(async (tx) => {
+    const staffUser = await tx.user.findUnique({
+      where: { id: staffId },
+      select: {
+        role: true,
+        isSuspended: true,
+        staffProfile: { select: { verificationStatus: true } },
+      },
+    });
+
+    if (
+      !staffUser ||
+      staffUser.isSuspended ||
+      staffUser.role !== "STAFF" ||
+      staffUser.staffProfile?.verificationStatus !== "APPROVED"
+    ) {
+      throw new CleaningServiceError(
+        "STAFF_NOT_APPROVED",
+        "Your cleaning staff account must be active and approved to complete tasks.",
+        403,
+      );
+    }
+
     const report = await tx.cleaningReport.findUnique({
       where: { id: reportId },
       select: {
@@ -261,10 +283,11 @@ export async function reopenCleaningReport(params: {
         reporterId: true,
         assignedStaffId: true,
         status: true,
+        isHidden: true,
       },
     });
 
-    if (!report) {
+    if (!report || report.isHidden) {
       throw new CleaningServiceError("NOT_FOUND", "Cleaning report not found.", 404);
     }
 

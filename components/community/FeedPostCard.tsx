@@ -99,7 +99,7 @@ export function FeedPostCard({
               </span>
             </div>
             <p className="truncate text-[11px] text-ledger-muted">
-              {authorRoleLabel} · {formatRelativeTime(post.createdAt)}
+              {authorRoleLabel} · {formatRelativeTime(post.createdAt, lang)}
             </p>
           </div>
         </div>

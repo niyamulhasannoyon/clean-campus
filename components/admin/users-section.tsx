@@ -786,8 +786,8 @@ export function UsersSection({
                           Danger Zone
                         </p>
                         <p className="text-[11px] text-ledger-secondary">
-                          Permanently delete this user and all their posts,
-                          comments, likes, and bids.
+                          Permanently delete this user and all their cleaning
+                          reports, comments, and likes.
                         </p>
                       </div>
                       {!confirmDelete ? (

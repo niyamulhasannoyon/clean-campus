@@ -46,10 +46,8 @@ test("clean campus flow: member reports -> staff upvotes/comments/accepts", asyn
   expect(memberReg.ok()).toBeTruthy();
 
   await memberPage.goto("/login");
-  await memberPage
-    .getByPlaceholder("01XXXXXXXXX or name@example.com")
-    .fill(memberPhone);
-  await memberPage.getByPlaceholder("Enter your password").fill(password);
+  await memberPage.getByLabel("Phone number or Email").fill(memberPhone);
+  await memberPage.getByLabel("Password", { exact: true }).fill(password);
   await memberPage.getByRole("button", { name: /sign in/i }).click();
   await memberPage.waitForURL("**/dashboard/member**");
 
@@ -87,10 +85,8 @@ test("clean campus flow: member reports -> staff upvotes/comments/accepts", asyn
   expect(staffReg.ok()).toBeTruthy();
 
   await staffPage.goto("/login");
-  await staffPage
-    .getByPlaceholder("01XXXXXXXXX or name@example.com")
-    .fill(staffPhone);
-  await staffPage.getByPlaceholder("Enter your password").fill(password);
+  await staffPage.getByLabel("Phone number or Email").fill(staffPhone);
+  await staffPage.getByLabel("Password", { exact: true }).fill(password);
   await staffPage.getByRole("button", { name: /sign in/i }).click();
   await staffPage.waitForURL("**/dashboard/staff**");
 

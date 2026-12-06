@@ -1,4 +1,3 @@
-import { NextResponse } from "next/server";
 import { errorResponse, getErrorMessage, successResponse } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
 
@@ -21,9 +20,6 @@ export async function GET() {
     return successResponse({ zones });
   } catch (error) {
     console.error("Failed to fetch campus zones:", getErrorMessage(error));
-    return NextResponse.json(
-      errorResponse("ZONES_FETCH_FAILED", "Unable to load campus zones.", 500),
-      { status: 500 },
-    );
+    return errorResponse("ZONES_FETCH_FAILED", "Unable to load campus zones.", 500);
   }
 }

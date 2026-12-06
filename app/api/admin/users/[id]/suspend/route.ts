@@ -9,6 +9,7 @@ import {
   toCommunityErrorResponse,
   updateUserModerationStatus,
 } from "@/lib/community-service";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 import { adminSuspendUserSchema } from "@/lib/validations/community";
 
@@ -37,6 +38,10 @@ export async function PATCH(
       isSuspended: parsed.data.isSuspended,
       commentBanHours: parsed.data.commentBanHours,
       reason: parsed.data.reason,
+    });
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "users" },
     });
     return successResponse({ user });
   } catch (error) {

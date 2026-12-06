@@ -14,6 +14,14 @@ export async function PATCH(request: NextRequest) {
   const auth = await authenticateRequest(request);
   if (auth.error) return auth.error;
 
+  if (auth.rawUser.isSuspended) {
+    return errorResponse(
+      "ACCOUNT_SUSPENDED",
+      "Your account is currently suspended in read-only mode.",
+      403,
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();

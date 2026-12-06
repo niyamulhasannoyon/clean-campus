@@ -108,11 +108,25 @@ export async function PATCH(
       );
     }
 
-    const updated = await prisma.cleaningReport.update({
-      where: { id },
-      data: { status: "CANCELLED" },
-      include: fullReportInclude,
+    const updated = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.cleaningReport.updateMany({
+        where: { id, status: "OPEN" },
+        data: { status: "CANCELLED" },
+      });
+      if (claimed.count !== 1) return null;
+      return tx.cleaningReport.findUniqueOrThrow({
+        where: { id },
+        include: fullReportInclude,
+      });
     });
+
+    if (!updated) {
+      return errorResponse(
+        "INVALID_STATUS",
+        "Report status changed before cancellation.",
+        409,
+      );
+    }
 
     publishRealtimeEvent({
       type: "community:post_updated",

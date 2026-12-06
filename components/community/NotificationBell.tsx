@@ -249,7 +249,7 @@ export function NotificationBell({
                       {formatNotificationText(item, lang)}
                     </p>
                     <p className="mt-1 text-[11px] text-ledger-muted">
-                      {formatRelativeTime(item.createdAt)}
+                      {formatRelativeTime(item.createdAt, lang)}
                     </p>
                   </div>
                   {!item.readAt ? (

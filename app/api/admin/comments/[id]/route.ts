@@ -68,6 +68,13 @@ export async function PATCH(
         },
       });
 
+      if (parsed.data.status === "HIDDEN" || parsed.data.status === "DELETED") {
+        await tx.postComment.updateMany({
+          where: { parentId: id, status: "VISIBLE" },
+          data: { status: parsed.data.status as CommentStatus },
+        });
+      }
+
       const visibleCount = await tx.postComment.count({
         where: { postId: existing.postId, status: "VISIBLE" },
       });
@@ -101,7 +108,7 @@ export async function PATCH(
       return { updated, visibleCount };
     });
 
-    if (result.updated.status === "DELETED") {
+    if (result.updated.status === "DELETED" || result.updated.status === "HIDDEN") {
       publishRealtimeEvent({
         type: "community:comment_deleted",
         payload: {
@@ -109,6 +116,11 @@ export async function PATCH(
           commentId: id,
           commentCount: result.visibleCount,
         },
+      });
+    } else {
+      publishRealtimeEvent({
+        type: "community:post_updated",
+        payload: { postId: existing.postId },
       });
     }
     publishRealtimeEvent({

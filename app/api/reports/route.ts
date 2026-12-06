@@ -151,7 +151,7 @@ export async function GET(request: NextRequest) {
             : prisma.cleaningReport.findMany({
                 where: {
                   assignedStaffId: user.id,
-                  status: { in: ["IN_PROGRESS", "REOPENED"] },
+                  status: "IN_PROGRESS",
                 },
                 include: fullReportInclude,
                 orderBy: [{ urgency: "desc" }, { updatedAt: "desc" }],

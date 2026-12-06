@@ -242,7 +242,7 @@ export function MemberReportDetail({ reportId }: { reportId: string }) {
                         {lang === "bn" ? "রিপোর্ট জমা হয়েছে" : "Reported"}
                       </p>
                       <p className="text-[11px] text-ledger-muted">
-                        {formatRelativeTime(report.createdAt)}
+                        {formatRelativeTime(report.createdAt, lang)}
                       </p>
                     </div>
                   </li>
@@ -270,7 +270,7 @@ export function MemberReportDetail({ reportId }: { reportId: string }) {
                             ? ` (${report.assignedStaff.employeeCode})`
                             : ""}
                           {report.acceptedAt
-                            ? ` · ${formatRelativeTime(report.acceptedAt)}`
+                            ? ` · ${formatRelativeTime(report.acceptedAt, lang)}`
                             : ""}
                         </p>
                       ) : (
@@ -299,7 +299,7 @@ export function MemberReportDetail({ reportId }: { reportId: string }) {
                       </p>
                       {report.completedAt ? (
                         <p className="text-[11px] text-ledger-secondary">
-                          {formatRelativeTime(report.completedAt)}
+                          {formatRelativeTime(report.completedAt, lang)}
                           {report.completionNote
                             ? ` · ${report.completionNote}`
                             : ""}

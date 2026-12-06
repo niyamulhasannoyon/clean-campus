@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
-const DEFAULT_GITHUB_REPO = "niyamulhasannoyon/CleanCampus";
+const DEFAULT_GITHUB_REPO = "niyamulhasannoyon/clean-campus";
 const APP_ID = "bd.cleancampus.app";
 const MIN_ANDROID_VERSION = "Android 8.0+ (API 26)";
 

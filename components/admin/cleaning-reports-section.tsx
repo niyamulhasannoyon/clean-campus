@@ -139,6 +139,11 @@ export function CleaningReportsSection({
         showToast({ title: "Report deleted", tone: "ochre" });
         await loadReports();
         onMutated();
+      } else {
+        showToast({
+          title: result.error?.message ?? "Unable to delete report.",
+          tone: "danger",
+        });
       }
     } finally {
       setBusyId(null);

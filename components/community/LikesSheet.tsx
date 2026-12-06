@@ -153,7 +153,7 @@ export function LikesSheet({
                     </div>
                   </div>
                   <span className="shrink-0 text-[11px] text-ledger-muted">
-                    {formatRelativeTime(liker.likedAt)}
+                    {formatRelativeTime(liker.likedAt, lang)}
                   </span>
                 </li>
               );

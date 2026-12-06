@@ -9,7 +9,9 @@ import {
   toCommunityErrorResponse,
   toggleCommentLike,
 } from "@/lib/community-service";
+import { prisma } from "@/lib/db";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 
 export async function POST(
@@ -42,6 +44,23 @@ export async function POST(
         isSuspended: auth.rawUser.isSuspended,
       },
     });
+
+    const commentMeta = await prisma.postComment
+      .findUnique({ where: { id }, select: { postId: true } })
+      .catch(() => null);
+    if (commentMeta) {
+      publishRealtimeEvent({
+        type: "community:comment_liked",
+        payload: {
+          postId: commentMeta.postId,
+          commentId: id,
+          likeCount: result.likeCount,
+          actorId: auth.user.id,
+          liked: result.liked,
+        },
+      });
+    }
+
     return successResponse(result);
   } catch (error) {
     const handled = toCommunityErrorResponse(error);

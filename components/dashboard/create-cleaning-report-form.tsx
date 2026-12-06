@@ -118,6 +118,14 @@ export function CreateCleaningReportForm({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+
+  const revokePreviewUrl = useCallback((url: string) => {
+    previewUrlsRef.current.delete(url);
+    if (url.startsWith("blob:")) {
+      URL.revokeObjectURL(url);
+    }
+  }, []);
 
   useEffect(() => {
     if (initialZones?.length) {
@@ -150,6 +158,7 @@ export function CreateCleaningReportForm({
   }, [initialZones]);
 
   useEffect(() => {
+    const previewUrls = previewUrlsRef.current;
     return () => {
       if (recordTimerRef.current) clearInterval(recordTimerRef.current);
       if (
@@ -158,6 +167,10 @@ export function CreateCleaningReportForm({
       ) {
         mediaRecorderRef.current.stop();
       }
+      previewUrls.forEach((url) => {
+        if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+      });
+      previewUrls.clear();
     };
   }, []);
 
@@ -200,13 +213,20 @@ export function CreateCleaningReportForm({
           const fd = new FormData();
           fd.append("file", source);
           fd.append("lang", lang);
-          const raw = await fetch("/api/ai/analyze-issue", {
+          const res = await apiFetch<{
+            isCampusIssue: boolean;
+            rejectionReason: string | null;
+            category: IssueCategory;
+            urgency: UrgencyLevel;
+            title: string;
+            description: string;
+            confidence: "HIGH" | "MEDIUM" | "LOW";
+          }>("/api/ai/analyze-issue", {
             method: "POST",
-            credentials: "include",
             body: fd,
           });
-          response = raw;
-          result = (await raw.json()) as typeof result;
+          response = res.response;
+          result = res.result;
         }
 
         if (!response.ok || !result.success || !result.data) {
@@ -279,6 +299,7 @@ export function CreateCleaningReportForm({
       const file = picked[idx];
       const slotId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       const localPreview = URL.createObjectURL(file);
+      previewUrlsRef.current.add(localPreview);
 
       setPhotos((prev) => [
         ...prev,
@@ -296,18 +317,16 @@ export function CreateCleaningReportForm({
 
         const fd = new FormData();
         fd.append("file", compressed.file);
-        fd.append("folder", "reports");
+        fd.append("thumb", compressed.thumb);
+        fd.append("purpose", "report");
 
-        const res = await fetch("/api/uploads/image", {
+        const { response: res, result: json } = await apiFetch<{
+          url: string;
+          thumbUrl: string;
+        }>("/api/uploads/image", {
           method: "POST",
-          credentials: "include",
           body: fd,
         });
-        const json = (await res.json()) as {
-          success: boolean;
-          data?: { url: string };
-          error?: { message: string };
-        };
 
         if (!res.ok || !json.success || !json.data?.url) {
           throw new Error(json.error?.message ?? "Upload failed");
@@ -326,6 +345,7 @@ export function CreateCleaningReportForm({
           void analyzePhotoSource(compressed.file);
         }
       } catch (err) {
+        revokePreviewUrl(localPreview);
         setPhotos((prev) => prev.filter((slot) => slot.id !== slotId));
         showToast({
           title:
@@ -433,27 +453,21 @@ export function CreateCleaningReportForm({
       fd.append("audio", file);
       fd.append("lang", lang);
 
-      const res = await fetch("/api/ai/voice-to-report", {
+      const { response: res, result: json } = await apiFetch<{
+        transcript: string;
+        isRelevant: boolean;
+        rejectionReason: string | null;
+        category: IssueCategory;
+        urgency: UrgencyLevel;
+        title: string;
+        description: string;
+        zoneIdHint: string | null;
+        floorHint: string | null;
+        spotDetailHint: string | null;
+      }>("/api/ai/voice-to-report", {
         method: "POST",
-        credentials: "include",
         body: fd,
       });
-      const json = (await res.json()) as {
-        success: boolean;
-        data?: {
-          transcript: string;
-          isRelevant: boolean;
-          rejectionReason: string | null;
-          category: IssueCategory;
-          urgency: UrgencyLevel;
-          title: string;
-          description: string;
-          zoneIdHint: string | null;
-          floorHint: string | null;
-          spotDetailHint: string | null;
-        };
-        error?: { message: string };
-      };
 
       if (!res.ok || !json.success || !json.data) {
         setVoiceNotice({
@@ -712,9 +726,10 @@ export function CreateCleaningReportForm({
               )}
               <button
                 type="button"
-                onClick={() =>
-                  setPhotos((prev) => prev.filter((p) => p.id !== slot.id))
-                }
+                onClick={() => {
+                  revokePreviewUrl(slot.previewUrl);
+                  setPhotos((prev) => prev.filter((p) => p.id !== slot.id));
+                }}
                 aria-label="Remove photo"
                 className="absolute right-1.5 top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/65 text-white"
               >
@@ -1049,7 +1064,7 @@ export function CreateCleaningReportForm({
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            maxLength={1000}
+            maxLength={600}
             required
             placeholder={
               lang === "bn"

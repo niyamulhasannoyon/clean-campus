@@ -11,7 +11,9 @@ import {
   getPostComments,
   toCommunityErrorResponse,
 } from "@/lib/community-service";
+import { prisma } from "@/lib/db";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 import {
   commentSortSchema,
@@ -104,6 +106,49 @@ export async function POST(
       body: parsed.data.body,
       parentId: parsed.data.parentId,
     });
+
+    publishRealtimeEvent({
+      type: "community:post_commented",
+      payload: {
+        postId: id,
+        commentCount: result.commentCount,
+        comment: result.comment,
+        parentId: parsed.data.parentId ?? null,
+        actorId: auth.user.id,
+      },
+    });
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "comments" },
+    });
+
+    const [postMeta, parentMeta] = await Promise.all([
+      prisma.cleaningReport
+        .findUnique({ where: { id }, select: { reporterId: true } })
+        .catch(() => null),
+      parsed.data.parentId
+        ? prisma.postComment
+            .findUnique({
+              where: { id: parsed.data.parentId },
+              select: { authorId: true },
+            })
+            .catch(() => null)
+        : Promise.resolve(null),
+    ]);
+    const notifyUserIds = new Set<string>();
+    if (postMeta && postMeta.reporterId !== auth.user.id) {
+      notifyUserIds.add(postMeta.reporterId);
+    }
+    if (parentMeta && parentMeta.authorId !== auth.user.id) {
+      notifyUserIds.add(parentMeta.authorId);
+    }
+    for (const userId of notifyUserIds) {
+      publishRealtimeEvent({
+        type: "notifications:new",
+        payload: { userId },
+      });
+    }
+
     return successResponse(result, 201);
   } catch (error) {
     const handled = toCommunityErrorResponse(error);

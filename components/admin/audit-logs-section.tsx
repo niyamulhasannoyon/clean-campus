@@ -19,7 +19,7 @@ const TARGET_TYPES = [
   "STAFF_PROFILE",
   "COMMENT",
   "LIKE",
-  "REPORT",
+  "POST",
 ] as const;
 
 export function AuditLogsSection({ refreshKey }: { refreshKey: number }) {

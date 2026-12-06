@@ -78,6 +78,11 @@ export function ZonesSection({
           tone: "ochre",
         });
         onMutated();
+      } else {
+        showToast({
+          title: result.error?.message ?? "Unable to update zone status.",
+          tone: "danger",
+        });
       }
     } finally {
       setBusyId(null);

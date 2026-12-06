@@ -165,7 +165,7 @@ export function ReportsSection({
                       r.status === "ACTIONED"
                         ? "RESOLVED"
                         : r.status === "DISMISSED"
-                          ? "WITHDRAWN"
+                          ? "DISMISSED"
                           : "OPEN"
                     }
                   />

@@ -10,6 +10,7 @@ import {
   editPostComment,
   toCommunityErrorResponse,
 } from "@/lib/community-service";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 import { updateCommentSchema } from "@/lib/validations/community";
 
@@ -43,6 +44,19 @@ export async function PATCH(
       },
       body: parsed.data.body,
     });
+
+    publishRealtimeEvent({
+      type: "community:comment_updated",
+      payload: {
+        postId: comment.postId,
+        comment,
+      },
+    });
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "comments" },
+    });
+
     return successResponse({ comment });
   } catch (error) {
     const handled = toCommunityErrorResponse(error);
@@ -70,6 +84,20 @@ export async function DELETE(
         isSuspended: auth.rawUser.isSuspended,
       },
     });
+
+    publishRealtimeEvent({
+      type: "community:comment_deleted",
+      payload: {
+        postId: result.postId,
+        commentId: id,
+        commentCount: result.commentCount,
+      },
+    });
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "comments" },
+    });
+
     return successResponse(result);
   } catch (error) {
     const handled = toCommunityErrorResponse(error);

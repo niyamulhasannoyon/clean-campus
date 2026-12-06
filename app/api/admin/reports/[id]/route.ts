@@ -9,6 +9,8 @@ import {
   handleAdminReportAction,
   toCommunityErrorResponse,
 } from "@/lib/community-service";
+import { prisma } from "@/lib/db";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 import { adminReportActionSchema } from "@/lib/validations/community";
 
@@ -38,6 +40,38 @@ export async function PATCH(
       note: parsed.data.note,
       commentBanHours: parsed.data.commentBanHours,
     });
+
+    if (parsed.data.action === "HIDE_CONTENT") {
+      if (report.targetType === "POST") {
+        publishRealtimeEvent({
+          type: "community:post_deleted",
+          payload: { postId: report.targetId },
+        });
+      } else if (report.targetType === "COMMENT") {
+        const targetComment = await prisma.postComment
+          .findUnique({
+            where: { id: report.targetId },
+            select: { postId: true, post: { select: { commentCount: true } } },
+          })
+          .catch(() => null);
+        if (targetComment) {
+          publishRealtimeEvent({
+            type: "community:comment_deleted",
+            payload: {
+              postId: targetComment.postId,
+              commentId: report.targetId,
+              commentCount: targetComment.post.commentCount,
+            },
+          });
+        }
+      }
+    }
+
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "content_reports" },
+    });
+
     return successResponse({ report });
   } catch (error) {
     const handled = toCommunityErrorResponse(error);

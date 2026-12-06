@@ -11,6 +11,7 @@ import {
   toCommunityErrorResponse,
 } from "@/lib/community-service";
 import { checkRateLimit, rateLimitErrorResponse } from "@/lib/rate-limit";
+import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 import { createReportSchema } from "@/lib/validations/community";
 
@@ -49,6 +50,10 @@ export async function POST(request: NextRequest) {
       targetId: parsed.data.targetId,
       reason: parsed.data.reason,
       note: parsed.data.note,
+    });
+    publishRealtimeEvent({
+      type: "admin:updated",
+      payload: { scope: "content_reports" },
     });
     return successResponse({ report }, 201);
   } catch (error) {
