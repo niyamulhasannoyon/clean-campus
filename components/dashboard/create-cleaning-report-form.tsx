@@ -91,6 +91,7 @@ export function CreateCleaningReportForm({
   const [mode, setMode] = useState<ReportInputMode>("photo");
   const [zones, setZones] = useState<CampusZoneItem[]>(initialZones ?? []);
   const [zonesLoading, setZonesLoading] = useState(!initialZones?.length);
+  const [zonesError, setZonesError] = useState("");
 
   const [zoneId, setZoneId] = useState(initialZones?.[0]?.id ?? "");
   const [floor, setFloor] = useState<string>("Ground Floor");
@@ -127,35 +128,48 @@ export function CreateCleaningReportForm({
     }
   }, []);
 
+  const loadZones = useCallback(async () => {
+    setZonesLoading(true);
+    setZonesError("");
+    try {
+      const { response, result } = await apiFetch<{
+        zones: CampusZoneItem[];
+      }>("/api/zones");
+      if (response.ok && result.success && result.data) {
+        const active = result.data.zones.filter((z) => z.isActive);
+        setZones(active);
+        if (active[0]) {
+          setZoneId((curr) => curr || active[0].id);
+        }
+      } else {
+        setZonesError(
+          result.error?.message ??
+            (lang === "bn"
+              ? "ক্যাম্পাস ভবন/জোন লোড করা যায়নি।"
+              : "Unable to load campus buildings/zones."),
+        );
+      }
+    } catch {
+      setZonesError(
+        lang === "bn"
+          ? "ক্যাম্পাস ভবন/জোন লোড করার সময় সংযোগ ত্রুটি হয়েছে।"
+          : "Connection error while loading campus buildings/zones.",
+      );
+    } finally {
+      setZonesLoading(false);
+    }
+  }, [lang]);
+
   useEffect(() => {
     if (initialZones?.length) {
       setZones(initialZones);
       setZonesLoading(false);
+      setZonesError("");
       setZoneId((curr) => curr || initialZones[0].id);
       return;
     }
-    let mounted = true;
-    (async () => {
-      setZonesLoading(true);
-      try {
-        const { response, result } = await apiFetch<{
-          zones: CampusZoneItem[];
-        }>("/api/zones");
-        if (mounted && response.ok && result.success && result.data) {
-          const active = result.data.zones.filter((z) => z.isActive);
-          setZones(active);
-          if (active[0]) {
-            setZoneId((curr) => curr || active[0].id);
-          }
-        }
-      } finally {
-        if (mounted) setZonesLoading(false);
-      }
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, [initialZones]);
+    void loadZones();
+  }, [initialZones, loadZones]);
 
   useEffect(() => {
     const previewUrls = previewUrlsRef.current;
@@ -862,7 +876,34 @@ export function CreateCleaningReportForm({
           ) : null}
         </div>
 
-        <div className="space-y-2.5">
+        {zonesError ? (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-ledger-crimson/30 bg-ledger-crimson/10 px-3 py-2 text-xs text-ledger-crimson">
+            <span className="font-semibold">{zonesError}</span>
+            <button
+              type="button"
+              onClick={() => void loadZones()}
+              className="shrink-0 rounded-lg border border-ledger-crimson/30 bg-ledger-surface px-2.5 py-1 font-bold text-ledger-crimson transition hover:bg-ledger-crimson/10"
+            >
+              {lang === "bn" ? "পুনরায় চেষ্টা" : "Retry"}
+            </button>
+          </div>
+        ) : !zonesLoading && zones.length === 0 ? (
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-ledger-amber/30 bg-ledger-amber/10 px-3 py-2 text-xs text-ledger-amber">
+            <span className="font-semibold">
+              {lang === "bn"
+                ? "কোনো সক্রিয় ক্যাম্পাস ভবন/জোন পাওয়া যায়নি।"
+                : "No active campus buildings or zones found."}
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadZones()}
+              className="shrink-0 rounded-lg border border-ledger-amber/30 bg-ledger-surface px-2.5 py-1 font-bold text-ledger-amber transition hover:bg-ledger-amber/10"
+            >
+              {lang === "bn" ? "রিফ্রেশ" : "Refresh"}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
           {ZONE_GROUP_ORDER.map((groupType) => {
             const groupZones = zones.filter((z) => z.type === groupType);
             if (groupZones.length === 0) return null;
@@ -900,6 +941,7 @@ export function CreateCleaningReportForm({
             );
           })}
         </div>
+        )}
 
         {/* Floor Presets */}
         <div className="space-y-1.5 pt-1">

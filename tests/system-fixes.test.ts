@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   authenticateRequest: vi.fn(),
   campusZoneFindMany: vi.fn(),
+  campusZoneCount: vi.fn(),
+  campusZoneCreateMany: vi.fn(),
   cleaningReportFindUnique: vi.fn(),
   cleaningReportFindUniqueOrThrow: vi.fn(),
   cleaningReportUpdateMany: vi.fn(),
@@ -49,7 +51,11 @@ vi.mock("@/lib/db", () => {
       $transaction: vi.fn(async (cb: (t: typeof tx) => Promise<unknown>) =>
         cb(tx),
       ),
-      campusZone: { findMany: mocks.campusZoneFindMany },
+      campusZone: {
+        findMany: mocks.campusZoneFindMany,
+        count: mocks.campusZoneCount,
+        createMany: mocks.campusZoneCreateMany,
+      },
       cleaningReport: {
         findUnique: mocks.cleaningReportFindUnique,
       },
@@ -95,6 +101,48 @@ describe("regression tests for verified system fixes", () => {
         message: "Unable to load campus zones.",
       },
     });
+  });
+
+  it("GET /api/zones auto-seeds default campus zones when the database has none", async () => {
+    const seededZone = {
+      id: "zone-1",
+      code: "AC-1",
+      nameEn: "Academic Building 1",
+      nameBn: "একাডেমিক ভবন ১",
+      type: "ACADEMIC",
+      isActive: true,
+      sortOrder: 1,
+    };
+    mocks.campusZoneFindMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([seededZone]);
+    mocks.campusZoneCount.mockResolvedValueOnce(0);
+    mocks.campusZoneCreateMany.mockResolvedValueOnce({ count: 10 });
+
+    const { GET } = await import("@/app/api/zones/route");
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      success: true,
+      data: { zones: [seededZone] },
+    });
+    expect(mocks.campusZoneCreateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("GET /api/zones does not auto-seed when zones exist but are inactive", async () => {
+    mocks.campusZoneFindMany.mockResolvedValueOnce([]);
+    mocks.campusZoneCount.mockResolvedValueOnce(3);
+
+    const { GET } = await import("@/app/api/zones/route");
+    const res = await GET();
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toEqual({
+      success: true,
+      data: { zones: [] },
+    });
+    expect(mocks.campusZoneCreateMany).not.toHaveBeenCalled();
   });
 
   it("PATCH /api/profile blocks suspended users in read-only mode", async () => {
