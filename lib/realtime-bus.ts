@@ -1,6 +1,10 @@
-import { EventEmitter } from "node:events";
+import { after } from "next/server";
 import { importPKCS8, SignJWT } from "jose";
 import type { CommunityCommentItem } from "@/types/community";
+import {
+  createRealtimeSignalDispatcher,
+  type RealtimeSignalDispatcher,
+} from "@/lib/realtime-signals";
 
 export type RealtimeEvent =
   | {
@@ -132,7 +136,6 @@ export type RtdbSignalTarget =
       body: { scope: string; ts: number };
     };
 
-const BUS_CHANNEL = "cleancampus:realtime";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const RTDB_SCOPES =
   "https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email";
@@ -154,18 +157,18 @@ interface CachedRtdbToken {
 }
 
 const globalForRealtime = globalThis as unknown as {
-  __cleancampusRealtimeEmitter?: EventEmitter;
+  __cleancampusRealtimeDispatcher?: RealtimeSignalDispatcher;
   __cleancampusRtdbToken?: CachedRtdbToken | null;
   __cleancampusRtdbTokenPromise?: Promise<string> | null;
 };
 
-function getEmitter(): EventEmitter {
-  if (!globalForRealtime.__cleancampusRealtimeEmitter) {
-    const emitter = new EventEmitter();
-    emitter.setMaxListeners(500);
-    globalForRealtime.__cleancampusRealtimeEmitter = emitter;
+function scheduleBackgroundWork(promise: Promise<void>): void {
+  try {
+    after(() => promise);
+  } catch {
+    // Outside Next.js request scope (e.g. Vitest or CLI scripts)
+    void promise;
   }
-  return globalForRealtime.__cleancampusRealtimeEmitter;
 }
 
 function getRtdbConfig(): RtdbConfig | null {
@@ -324,22 +327,26 @@ export function mapEventToRtdbSignal(
   }
 }
 
-async function publishRtdbSignal(event: RealtimeEvent): Promise<void> {
+async function writeRtdbJson(
+  path: string,
+  body: unknown,
+  throwOnError: boolean,
+): Promise<void> {
   const config = getRtdbConfig();
   if (!config) return;
 
-  const signal = mapEventToRtdbSignal(event);
+  const rtdbPath = path.endsWith(".json") ? path : `${path}.json`;
   try {
     const accessToken = await getRtdbAccessToken(config);
     const response = await fetchWithTimeout(
-      `${config.databaseUrl}${signal.path}`,
+      `${config.databaseUrl}${rtdbPath}`,
       {
         method: "PUT",
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(signal.body),
+        body: JSON.stringify(body),
       },
       RTDB_PUT_TIMEOUT_MS,
     );
@@ -349,33 +356,48 @@ async function publishRtdbSignal(event: RealtimeEvent): Promise<void> {
     }
 
     if (!response.ok) {
-      console.warn(
-        `[realtime] RTDB signal PUT failed (${response.status}) for ${signal.path}`,
+      const error = new Error(
+        `RTDB signal PUT failed (${response.status}) for ${rtdbPath}`,
       );
+      if (throwOnError) {
+        throw error;
+      }
+      console.warn(`[realtime] ${error.message}`);
     }
   } catch (error) {
+    if (throwOnError) {
+      throw error;
+    }
     const message =
       error instanceof Error ? error.message : "Unknown RTDB publish error";
-    console.warn(`[realtime] RTDB signal publish skipped (${signal.path}): ${message}`);
+    console.warn(`[realtime] RTDB signal publish skipped (${rtdbPath}): ${message}`);
   }
 }
 
-export function publishRealtimeEvent(event: RealtimeEvent): void {
-  try {
-    getEmitter().emit(BUS_CHANNEL, event);
-  } catch {
-    // Never let local realtime broadcast failure break an API mutation
+function getDispatcher(): RealtimeSignalDispatcher {
+  if (!globalForRealtime.__cleancampusRealtimeDispatcher) {
+    globalForRealtime.__cleancampusRealtimeDispatcher =
+      createRealtimeSignalDispatcher({
+        remoteWriter: async (path, payload) => {
+          await writeRtdbJson(path, payload, true);
+        },
+      });
   }
+  return globalForRealtime.__cleancampusRealtimeDispatcher;
+}
 
-  void publishRtdbSignal(event);
+export function publishRealtimeEvent(event: RealtimeEvent): void {
+  const remoteWork = getDispatcher().publish(event);
+  scheduleBackgroundWork(remoteWork);
+
+  if (event.type.startsWith("cleaning:")) {
+    const signal = mapEventToRtdbSignal(event);
+    scheduleBackgroundWork(writeRtdbJson(signal.path, signal.body, false));
+  }
 }
 
 export function subscribeRealtimeEvents(
   listener: (event: RealtimeEvent) => void,
 ): () => void {
-  const emitter = getEmitter();
-  emitter.on(BUS_CHANNEL, listener);
-  return () => {
-    emitter.off(BUS_CHANNEL, listener);
-  };
+  return getDispatcher().subscribe(listener);
 }
