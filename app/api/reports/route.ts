@@ -213,7 +213,7 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export const POST = createApiHandler({
+const guardedPost = createApiHandler({
   roles: ["MEMBER", "ADMIN"],
   blockSuspended: true,
   rateLimit: REPORT_WRITE_RATE_LIMITS.create,
@@ -294,3 +294,7 @@ export const POST = createApiHandler({
     }
   },
 });
+
+export async function POST(request: NextRequest) {
+  return guardedPost(request);
+}

@@ -60,7 +60,7 @@ export async function GET(
   }
 }
 
-export const PATCH = createApiHandler<
+const guardedPatch = createApiHandler<
   typeof patchReportSchema,
   true,
   { id: string }
@@ -142,3 +142,10 @@ export const PATCH = createApiHandler<
     }
   },
 });
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  return guardedPatch(request, context);
+}

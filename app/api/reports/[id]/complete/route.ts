@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { createApiHandler } from "@/lib/api-guard";
 import {
   errorResponse,
@@ -14,7 +15,7 @@ import {
 } from "@/lib/report-write-policies";
 import { completeCleaningReportSchema } from "@/lib/validations/campus";
 
-export const POST = createApiHandler<
+const guardedPost = createApiHandler<
   typeof completeCleaningReportSchema,
   true,
   { id: string }
@@ -46,3 +47,10 @@ export const POST = createApiHandler<
     }
   },
 });
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  return guardedPost(request, context);
+}

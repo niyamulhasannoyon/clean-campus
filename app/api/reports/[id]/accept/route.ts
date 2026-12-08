@@ -1,3 +1,4 @@
+import { NextRequest } from "next/server";
 import { createApiHandler } from "@/lib/api-guard";
 import { errorResponse, getErrorMessage, successResponse } from "@/lib/api-response";
 import {
@@ -6,7 +7,7 @@ import {
 } from "@/lib/cleaning-service";
 import { REPORT_WRITE_RATE_LIMITS } from "@/lib/report-write-policies";
 
-export const POST = createApiHandler<undefined, true, { id: string }>({
+const guardedPost = createApiHandler<undefined, true, { id: string }>({
   roles: ["STAFF"],
   blockSuspended: true,
   rateLimit: REPORT_WRITE_RATE_LIMITS.accept,
@@ -30,3 +31,10 @@ export const POST = createApiHandler<undefined, true, { id: string }>({
     }
   },
 });
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  return guardedPost(request, context);
+}
