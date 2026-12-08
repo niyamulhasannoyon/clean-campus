@@ -11,6 +11,16 @@ import java.util.Locale;
 public final class WebViewHardeningPolicy {
 
     /**
+     * Navigation enforcement decision returned by
+     * {@link #evaluateNavigation(String, String, boolean, boolean)}.
+     */
+    public enum NavigationDecision {
+        ALLOW_IN_WEBVIEW,
+        OPEN_EXTERNAL,
+        BLOCK
+    }
+
+    /**
      * Minimal abstraction over {@link android.webkit.WebSettings} and
      * {@link android.webkit.WebView#setWebContentsDebuggingEnabled(boolean)}
      * so policy behavior can be unit-tested with JUnit 4 without framework mocks.
@@ -123,6 +133,92 @@ public final class WebViewHardeningPolicy {
         }
 
         return effectivePort(targetScheme, targetUri.getPort()) == effectivePort(serverScheme, serverUri.getPort());
+    }
+
+    /**
+     * Evaluates a WebView navigation request and returns whether it should be
+     * allowed inside the app WebView, opened in an external handler, or blocked.
+     *
+     * @param url target navigation URL
+     * @param serverUrl configured Capacitor server URL, or null for bundled shell
+     * @param isDebugBuild whether the app is running in a debuggable build
+     * @param isMainFrame whether the navigation targets the main frame
+     * @return enforcement decision
+     */
+    public static NavigationDecision evaluateNavigation(
+        String url,
+        String serverUrl,
+        boolean isDebugBuild,
+        boolean isMainFrame
+    ) {
+        URI targetUri = parseAbsoluteUri(url);
+        if (targetUri == null) {
+            return NavigationDecision.BLOCK;
+        }
+
+        String targetScheme = normalizeLower(targetUri.getScheme());
+        if (targetScheme == null || targetUri.getRawUserInfo() != null) {
+            return NavigationDecision.BLOCK;
+        }
+
+        if (isDangerousScheme(targetScheme)) {
+            return NavigationDecision.BLOCK;
+        }
+
+        if (isAllowedOrigin(url, serverUrl, isDebugBuild)) {
+            return NavigationDecision.ALLOW_IN_WEBVIEW;
+        }
+
+        // Sub-frames may never launch external apps or load untrusted origins.
+        if (!isMainFrame) {
+            return NavigationDecision.BLOCK;
+        }
+
+        if ("https".equals(targetScheme)) {
+            String targetHost = normalizeLower(targetUri.getHost());
+            return targetHost != null ? NavigationDecision.OPEN_EXTERNAL : NavigationDecision.BLOCK;
+        }
+
+        if ("mailto".equals(targetScheme) || "tel".equals(targetScheme)) {
+            String ssp = targetUri.getSchemeSpecificPart();
+            boolean validOpaque = targetUri.getHost() == null && ssp != null && !ssp.trim().isEmpty();
+            return validOpaque ? NavigationDecision.OPEN_EXTERNAL : NavigationDecision.BLOCK;
+        }
+
+        return NavigationDecision.BLOCK;
+    }
+
+    /**
+     * Returns a sanitized representation of {@code url} containing only scheme
+     * and host/port (never query tokens, paths, fragments, or userinfo) for safe logging.
+     */
+    public static String sanitizeUrlForLog(String url) {
+        if (url == null || url.trim().isEmpty()) {
+            return "<empty>";
+        }
+        URI uri = parseAbsoluteUri(url);
+        if (uri == null) {
+            return "<malformed>";
+        }
+        String scheme = normalizeLower(uri.getScheme());
+        if (scheme == null) {
+            return "<malformed>";
+        }
+        String host = normalizeLower(uri.getHost());
+        if (host != null) {
+            int port = uri.getPort();
+            return port != -1 ? (scheme + "://" + host + ":" + port) : (scheme + "://" + host);
+        }
+        return scheme + ":<opaque>";
+    }
+
+    private static boolean isDangerousScheme(String scheme) {
+        return "javascript".equals(scheme)
+            || "file".equals(scheme)
+            || "content".equals(scheme)
+            || "data".equals(scheme)
+            || "intent".equals(scheme)
+            || "vbscript".equals(scheme);
     }
 
     private static boolean isHttpUrl(String url) {

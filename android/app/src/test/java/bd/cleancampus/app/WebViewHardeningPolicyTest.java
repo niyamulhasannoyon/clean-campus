@@ -3,6 +3,7 @@ package bd.cleancampus.app;
 import static org.junit.Assert.*;
 
 import android.webkit.WebSettings;
+import bd.cleancampus.app.WebViewHardeningPolicy.NavigationDecision;
 import org.junit.Test;
 
 public class WebViewHardeningPolicyTest {
@@ -206,5 +207,207 @@ public class WebViewHardeningPolicyTest {
         assertFalse(WebViewHardeningPolicy.isAllowedOrigin("   \t\n ", PROD_URL, false));
         assertFalse(WebViewHardeningPolicy.isAllowedOrigin("://malformed url", PROD_URL, true));
         assertFalse(WebViewHardeningPolicy.isAllowedOrigin("https://cleancampus360.vercel.app", null, false));
+    }
+
+    @Test
+    public void evaluateNavigationAllowsAppOriginsAndOfflineShell() {
+        assertEquals(
+            NavigationDecision.ALLOW_IN_WEBVIEW,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "https://cleancampus360.vercel.app/dashboard/member",
+                PROD_URL,
+                false,
+                true
+            )
+        );
+        assertEquals(
+            NavigationDecision.ALLOW_IN_WEBVIEW,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "https://cleancampus360.vercel.app/embed/widget",
+                PROD_URL,
+                false,
+                false
+            )
+        );
+        assertEquals(
+            NavigationDecision.ALLOW_IN_WEBVIEW,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "https://localhost/index.html",
+                PROD_URL,
+                false,
+                true
+            )
+        );
+        assertEquals(
+            NavigationDecision.ALLOW_IN_WEBVIEW,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "https://localhost/index.html",
+                null,
+                false,
+                false
+            )
+        );
+    }
+
+    @Test
+    public void evaluateNavigationOpensSafeExternalSchemesOnMainFrameOnly() {
+        assertEquals(
+            NavigationDecision.OPEN_EXTERNAL,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "https://github.com/niyamulhasannoyon/clean-campus/releases",
+                PROD_URL,
+                false,
+                true
+            )
+        );
+        assertEquals(
+            NavigationDecision.OPEN_EXTERNAL,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "mailto:support@cleancampus.bd",
+                PROD_URL,
+                false,
+                true
+            )
+        );
+        assertEquals(
+            NavigationDecision.OPEN_EXTERNAL,
+            WebViewHardeningPolicy.evaluateNavigation(
+                "tel:+8801700000000",
+                PROD_URL,
+                false,
+                true
+            )
+        );
+        // Subdomain/suffix spoof must never be treated as ALLOW_IN_WEBVIEW.
+        NavigationDecision spoofDecision = WebViewHardeningPolicy.evaluateNavigation(
+            "https://cleancampus360.vercel.app.evil.com/login",
+            PROD_URL,
+            false,
+            true
+        );
+        assertNotEquals(NavigationDecision.ALLOW_IN_WEBVIEW, spoofDecision);
+        assertEquals(NavigationDecision.OPEN_EXTERNAL, spoofDecision);
+    }
+
+    @Test
+    public void evaluateNavigationIsolatesSubframesFromExternalAndUntrustedOrigins() {
+        assertEquals(
+            NavigationDecision.BLOCK,
+            WebViewHardeningPolicy.evaluateNavigation("https://evil.example/iframe", PROD_URL, false, false)
+        );
+        assertEquals(
+            NavigationDecision.BLOCK,
+            WebViewHardeningPolicy.evaluateNavigation("tel:+8801700000000", PROD_URL, false, false)
+        );
+        assertEquals(
+            NavigationDecision.BLOCK,
+            WebViewHardeningPolicy.evaluateNavigation("mailto:support@cleancampus.bd", PROD_URL, false, false)
+        );
+        assertEquals(
+            NavigationDecision.BLOCK,
+            WebViewHardeningPolicy.evaluateNavigation("http://evil.example/iframe", PROD_URL, true, false)
+        );
+    }
+
+    @Test
+    public void evaluateNavigationBlocksDangerousSchemesDowngradesUserinfoAndMalformed() {
+        String[] blockedUrls = new String[] {
+            "javascript:alert(1)",
+            "file:///data/data/bd.cleancampus.app/shared_prefs/prefs.xml",
+            "content://com.android.contacts/contacts",
+            "data:text/html,<script>alert(1)</script>",
+            "intent://scan/#Intent;scheme=zxing;end",
+            "vbscript:msgbox(1)",
+            "http://cleancampus360.vercel.app/login",
+            "http://example.com/",
+            "https://user:pass@cleancampus360.vercel.app/login",
+            "https://cleancampus360.vercel.app@evil.com/phish",
+            "https:///missing-host",
+            "mailto:",
+            "tel:   ",
+            "customapp://callback?token=secret",
+            null,
+            "",
+            "   \t\n ",
+            "://malformed url"
+        };
+
+        for (String url : blockedUrls) {
+            assertEquals("Expected BLOCK (release, mainFrame) for " + url, NavigationDecision.BLOCK,
+                WebViewHardeningPolicy.evaluateNavigation(url, PROD_URL, false, true));
+            assertEquals("Expected BLOCK (debug, mainFrame) for " + url, NavigationDecision.BLOCK,
+                WebViewHardeningPolicy.evaluateNavigation(url, PROD_URL, true, true));
+            assertEquals("Expected BLOCK (debug, subframe) for " + url, NavigationDecision.BLOCK,
+                WebViewHardeningPolicy.evaluateNavigation(url, PROD_URL, true, false));
+        }
+    }
+
+    @Test
+    public void evaluateNavigationRespectsDebugVsReleaseForHttpDevServer() {
+        String localDev = "http://10.0.2.2:3000";
+        assertEquals(
+            NavigationDecision.ALLOW_IN_WEBVIEW,
+            WebViewHardeningPolicy.evaluateNavigation("http://10.0.2.2:3000/dashboard", localDev, true, true)
+        );
+        assertEquals(
+            NavigationDecision.ALLOW_IN_WEBVIEW,
+            WebViewHardeningPolicy.evaluateNavigation("http://10.0.2.2:3000/subframe", localDev, true, false)
+        );
+        assertEquals(
+            NavigationDecision.BLOCK,
+            WebViewHardeningPolicy.evaluateNavigation("http://10.0.2.2:3000/dashboard", localDev, false, true)
+        );
+        assertEquals(
+            NavigationDecision.BLOCK,
+            WebViewHardeningPolicy.evaluateNavigation("http://example.com/", localDev, true, true)
+        );
+    }
+
+    @Test
+    public void sanitizeUrlForLogStripsSensitiveTokensAndPaths() {
+        assertEquals(
+            "https://evil.example:8443",
+            WebViewHardeningPolicy.sanitizeUrlForLog("https://user:pass@evil.example:8443/cb?token=secret#frag")
+        );
+        assertEquals(
+            "javascript:<opaque>",
+            WebViewHardeningPolicy.sanitizeUrlForLog("javascript:alert(document.cookie)")
+        );
+        assertEquals("<empty>", WebViewHardeningPolicy.sanitizeUrlForLog("   "));
+        assertEquals("<malformed>", WebViewHardeningPolicy.sanitizeUrlForLog("://bad url"));
+    }
+
+    @Test
+    public void printsVerifiedNavigationDecisionsSummary() {
+        String[][] cases = new String[][] {
+            { "https://cleancampus360.vercel.app/dashboard/member", PROD_URL, "false", "true" },
+            { "https://localhost/index.html", PROD_URL, "false", "true" },
+            { "https://github.com/niyamulhasannoyon/clean-campus/releases", PROD_URL, "false", "true" },
+            { "mailto:support@cleancampus.bd", PROD_URL, "false", "true" },
+            { "tel:+8801700000000", PROD_URL, "false", "false" },
+            { "https://evil.example/iframe", PROD_URL, "false", "false" },
+            { "javascript:alert(1)", PROD_URL, "true", "true" },
+            { "intent://scan/#Intent;scheme=zxing;end", PROD_URL, "false", "true" },
+            { "http://cleancampus360.vercel.app/login", PROD_URL, "false", "true" },
+            { "http://10.0.2.2:3000/dashboard", "http://10.0.2.2:3000", "true", "true" },
+        };
+
+        StringBuilder summary = new StringBuilder("[Navigation Decisions Summary]\n");
+        for (String[] row : cases) {
+            boolean debug = Boolean.parseBoolean(row[2]);
+            boolean mainFrame = Boolean.parseBoolean(row[3]);
+            NavigationDecision decision = WebViewHardeningPolicy.evaluateNavigation(row[0], row[1], debug, mainFrame);
+            summary
+                .append("  ")
+                .append(row[0])
+                .append(" (debug=")
+                .append(debug)
+                .append(", mainFrame=")
+                .append(mainFrame)
+                .append(") -> ")
+                .append(decision)
+                .append('\n');
+        }
+        System.out.print(summary.toString());
     }
 }

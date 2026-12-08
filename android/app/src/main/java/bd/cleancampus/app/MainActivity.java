@@ -1,13 +1,21 @@
 package bd.cleancampus.app;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebViewClient;
 
 public class MainActivity extends BridgeActivity {
+    private static final String TAG = "CleanCampusWebView";
+
     @Override
     protected void load() {
         // Register after BridgeActivity loads capacitor.plugins.json so our guarded
@@ -29,9 +37,55 @@ public class MainActivity extends BridgeActivity {
             WebSettings settings = webView.getSettings();
             settings.setCacheMode(WebSettings.LOAD_DEFAULT);
 
-            boolean isDebugBuild = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
-            String serverUrl = this.bridge.getServerUrl();
+            final boolean isDebugBuild = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            final String serverUrl = this.bridge.getServerUrl();
             WebViewHardeningPolicy.applyPolicy(createWebSettingsAdapter(settings), isDebugBuild, serverUrl);
+
+            this.bridge.setWebViewClient(new BridgeWebViewClient(this.bridge) {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                    if (request == null || request.getUrl() == null) {
+                        Log.w(TAG, "Blocked WebView navigation: <empty>");
+                        return true;
+                    }
+
+                    String url = request.getUrl().toString();
+                    boolean isMainFrame = request.isForMainFrame();
+                    WebViewHardeningPolicy.NavigationDecision decision =
+                        WebViewHardeningPolicy.evaluateNavigation(url, serverUrl, isDebugBuild, isMainFrame);
+
+                    switch (decision) {
+                        case ALLOW_IN_WEBVIEW:
+                            return super.shouldOverrideUrlLoading(view, request);
+                        case OPEN_EXTERNAL:
+                            openExternalUri(url);
+                            return true;
+                        case BLOCK:
+                        default:
+                            Log.w(
+                                TAG,
+                                "Blocked WebView navigation (mainFrame="
+                                    + isMainFrame
+                                    + "): "
+                                    + WebViewHardeningPolicy.sanitizeUrlForLog(url)
+                            );
+                            return true;
+                    }
+                }
+            });
+        }
+    }
+
+    private void openExternalUri(String url) {
+        Uri uri = Uri.parse(url);
+        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+        if ("https".equalsIgnoreCase(uri.getScheme())) {
+            intent.addCategory(Intent.CATEGORY_BROWSABLE);
+        }
+        try {
+            startActivity(intent);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            Log.w(TAG, "No handler for external URI: " + WebViewHardeningPolicy.sanitizeUrlForLog(url), e);
         }
     }
 

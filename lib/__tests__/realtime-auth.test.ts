@@ -30,7 +30,6 @@ function makeUser(overrides: Partial<User> = {}): User {
     ratingCount: 0,
     isSuspended: false,
     commentBannedUntil: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
     staffProfile: null,
     ...overrides,
   };
@@ -117,7 +116,7 @@ describe("realtime ticket & SSE stream authentication", () => {
   });
 
   it("issues a 30s single-use sse_stream ticket and opens SSE stream once", async () => {
-    let currentNow = 1_700_000_000_000;
+    const currentNow = 1_700_000_000_000;
     const store = new InMemoryOneTimeTokenStore(() => currentNow);
     const tokenService = createOneTimeTokenService({
       store,
