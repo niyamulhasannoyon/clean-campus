@@ -450,21 +450,40 @@
             if (controller) controller.abort();
           }, 4500);
 
-          var probeUrl = targetUrl;
+          var probeUrl = FALLBACK_SERVER_URL + "/api/health?_ping=" + Date.now();
           try {
             var parsed = new URL(targetUrl);
-            probeUrl = parsed.origin + "/?_ping=" + Date.now();
+            if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+              probeUrl = parsed.origin + "/api/health?_ping=" + Date.now();
+            }
           } catch (e) {}
 
           return fetch(probeUrl, {
-            method: "HEAD",
-            mode: "no-cors",
+            method: "GET",
+            mode: "cors",
             cache: "no-store",
+            credentials: "omit",
             signal: controller ? controller.signal : undefined,
           })
-            .then(function () {
-              clearTimeout(timerId);
-              return true;
+            .then(function (response) {
+              if (!response || !response.ok) {
+                clearTimeout(timerId);
+                return false;
+              }
+              var contentType = "";
+              try {
+                contentType =
+                  (response.headers && response.headers.get("content-type")) ||
+                  "";
+              } catch (e) {}
+              if (contentType.toLowerCase().indexOf("application/json") === -1) {
+                clearTimeout(timerId);
+                return false;
+              }
+              return response.json().then(function (data) {
+                clearTimeout(timerId);
+                return Boolean(data && data.status === "ok");
+              });
             })
             .catch(function () {
               clearTimeout(timerId);

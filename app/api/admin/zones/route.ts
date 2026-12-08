@@ -7,6 +7,7 @@ import {
   validationErrorResponse,
 } from "@/lib/api-response";
 import { prisma } from "@/lib/db";
+import { invalidateCampusZonesCache } from "@/lib/public-cache";
 import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
 import { adminCampusZoneSchema } from "@/lib/validations/campus";
@@ -75,6 +76,8 @@ export async function POST(request: NextRequest) {
 
       return created;
     });
+
+    invalidateCampusZonesCache();
 
     publishRealtimeEvent({
       type: "admin:updated",
