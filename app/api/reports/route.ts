@@ -8,6 +8,7 @@ import {
 } from "@/lib/api-response";
 import { notifyZoneStaffForNewReport } from "@/lib/cleaning-service";
 import { prisma } from "@/lib/db";
+import { getMemberReportsPage, InvalidCursorError } from "@/lib/member-reports";
 import { fullReportInclude, serializeCleaningReport } from "@/lib/post-serializer";
 import { publishRealtimeEvent } from "@/lib/realtime-bus";
 import { authenticateRequest } from "@/lib/server-auth";
@@ -53,51 +54,18 @@ export async function GET(request: NextRequest) {
     startOfToday.setHours(0, 0, 0, 0);
 
     if (user.role === "MEMBER") {
-      const [reports, campusOpenCount, campusCleanedTodayCount] = await Promise.all([
-        prisma.cleaningReport.findMany({
-          where: {
-            reporterId: user.id,
-            ...(categoryFilter ? { category: categoryFilter } : {}),
-            ...(zoneIdParam ? { zoneId: zoneIdParam } : {}),
-          },
-          include: fullReportInclude,
-          orderBy: { createdAt: "desc" },
-        }),
-        prisma.cleaningReport.count({
-          where: {
-            isHidden: false,
-            status: { in: ["OPEN", "IN_PROGRESS", "REOPENED"] },
-          },
-        }),
-        prisma.cleaningReport.count({
-          where: {
-            isHidden: false,
-            status: "COMPLETED",
-            completedAt: { gte: startOfToday },
-          },
-        }),
-      ]);
-
-      const serialized = reports.map((r) =>
-        serializeCleaningReport(r, { userId: user.id, role: user.role }),
-      );
-
-      const myOpenCount = reports.filter((r) =>
-        ["OPEN", "IN_PROGRESS", "REOPENED"].includes(r.status),
-      ).length;
-      const myCleanedCount = reports.filter(
-        (r) => r.status === "COMPLETED",
-      ).length;
-
-      return successResponse({
-        reports: serialized,
-        stats: {
-          campusOpenCount,
-          campusCleanedTodayCount,
-          myOpenCount,
-          myCleanedCount,
-        },
+      const includeStats = url.searchParams.get("includeStats") !== "false";
+      const memberPage = await getMemberReportsPage({
+        userId: user.id,
+        role: user.role,
+        limit: url.searchParams.get("limit"),
+        cursor: cursorParam,
+        category: categoryFilter,
+        zoneId: zoneIdParam,
+        includeStats,
       });
+
+      return successResponse(memberPage);
     }
 
     if (user.role === "STAFF") {
@@ -229,6 +197,9 @@ export async function GET(request: NextRequest) {
       ),
     });
   } catch (error) {
+    if (error instanceof InvalidCursorError) {
+      return errorResponse(error.code, error.message, error.status);
+    }
     console.error("Failed to fetch cleaning reports:", getErrorMessage(error));
     return errorResponse(
       "REPORTS_FETCH_FAILED",
