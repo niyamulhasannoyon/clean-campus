@@ -2,6 +2,10 @@ import { UserRole } from "@prisma/client";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import {
+  deleteUserWithReconciliation,
+  UserDeletionError,
+} from "@/lib/admin-user-deletion";
+import {
   errorResponse,
   getErrorMessage,
   successResponse,
@@ -331,145 +335,11 @@ export async function DELETE(
   if (auth.error) return auth.error;
 
   const { id } = await context.params;
-  if (auth.user.id === id) {
-    return errorResponse(
-      "FORBIDDEN",
-      "You cannot delete your own admin account.",
-      400,
-    );
-  }
 
   try {
-    const existing = await prisma.user.findUnique({
-      where: { id },
-      select: { id: true, fullName: true, email: true, role: true },
-    });
-    if (!existing) {
-      return errorResponse("NOT_FOUND", "User not found.", 404);
-    }
-    if (existing.role === "ADMIN") {
-      return errorResponse(
-        "FORBIDDEN",
-        "Admin accounts cannot be deleted directly.",
-        403,
-      );
-    }
-
-    await prisma.$transaction(async (tx) => {
-      const [
-        likedPosts,
-        likedComments,
-        authoredComments,
-        cascadeReplyPosts,
-        givenRatings,
-      ] = await Promise.all([
-        tx.postLike.findMany({ where: { userId: id }, select: { postId: true }, distinct: ["postId"] }),
-        tx.commentLike.findMany({ where: { userId: id }, select: { commentId: true }, distinct: ["commentId"] }),
-        tx.postComment.findMany({ where: { authorId: id }, select: { postId: true }, distinct: ["postId"] }),
-        tx.postComment.findMany({
-          where: { parent: { authorId: id } },
-          select: { postId: true },
-          distinct: ["postId"],
-        }),
-        tx.rating.findMany({ where: { fromUserId: id }, select: { toUserId: true }, distinct: ["toUserId"] }),
-      ]);
-
-      await tx.cleaningReport.updateMany({
-        where: { assignedStaffId: id, status: "IN_PROGRESS" },
-        data: { status: "OPEN", assignedStaffId: null, acceptedAt: null },
-      });
-
-      await tx.user.delete({ where: { id } });
-
-      const affectedLikePostIds = likedPosts.map((item) => item.postId);
-      if (affectedLikePostIds.length > 0) {
-        const surviving = await tx.cleaningReport.findMany({
-          where: { id: { in: affectedLikePostIds } },
-          select: { id: true },
-        });
-        for (const post of surviving) {
-          const likeCount = await tx.postLike.count({ where: { postId: post.id } });
-          await tx.cleaningReport.update({
-            where: { id: post.id },
-            data: { likeCount },
-          });
-        }
-      }
-
-      const affectedCommentPostIds = Array.from(
-        new Set([
-          ...authoredComments.map((item) => item.postId),
-          ...cascadeReplyPosts.map((item) => item.postId),
-        ]),
-      );
-      if (affectedCommentPostIds.length > 0) {
-        const surviving = await tx.cleaningReport.findMany({
-          where: { id: { in: affectedCommentPostIds } },
-          select: { id: true },
-        });
-        for (const post of surviving) {
-          const commentCount = await tx.postComment.count({
-            where: { postId: post.id, status: "VISIBLE" },
-          });
-          await tx.cleaningReport.update({
-            where: { id: post.id },
-            data: { commentCount },
-          });
-        }
-      }
-
-      const affectedCommentIds = likedComments.map((item) => item.commentId);
-      if (affectedCommentIds.length > 0) {
-        const surviving = await tx.postComment.findMany({
-          where: { id: { in: affectedCommentIds } },
-          select: { id: true },
-        });
-        for (const comment of surviving) {
-          const likeCount = await tx.commentLike.count({
-            where: { commentId: comment.id },
-          });
-          await tx.postComment.update({
-            where: { id: comment.id },
-            data: { likeCount },
-          });
-        }
-      }
-
-      const affectedRatedUserIds = givenRatings.map((item) => item.toUserId);
-      if (affectedRatedUserIds.length > 0) {
-        const survivingUsers = await tx.user.findMany({
-          where: { id: { in: affectedRatedUserIds } },
-          select: { id: true },
-        });
-        for (const ratedUser of survivingUsers) {
-          const agg = await tx.rating.aggregate({
-            where: { toUserId: ratedUser.id },
-            _avg: { score: true },
-            _count: { _all: true },
-          });
-          await tx.user.update({
-            where: { id: ratedUser.id },
-            data: {
-              ratingCount: agg._count._all,
-              ratingAvg: agg._avg.score ?? 0,
-            },
-          });
-        }
-      }
-
-      await tx.adminAuditLog.create({
-        data: {
-          adminId: auth.user.id,
-          action: "ADMIN_DELETE_USER",
-          targetType: "USER",
-          targetId: id,
-          meta: {
-            fullName: existing.fullName,
-            email: existing.email,
-            role: existing.role,
-          },
-        },
-      });
+    const result = await deleteUserWithReconciliation({
+      actorAdminId: auth.user.id,
+      targetUserId: id,
     });
 
     publishRealtimeEvent({
@@ -477,8 +347,11 @@ export async function DELETE(
       payload: { scope: "overview" },
     });
 
-    return successResponse({ deleted: true, id });
+    return successResponse(result);
   } catch (error) {
+    if (error instanceof UserDeletionError) {
+      return errorResponse(error.code, error.message, error.status);
+    }
     console.error("Failed to delete user:", getErrorMessage(error));
     return errorResponse("USER_DELETE_FAILED", "Unable to delete user.", 500);
   }
