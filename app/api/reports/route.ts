@@ -1,16 +1,20 @@
 import type { IssueCategory, Prisma, UrgencyLevel } from "@prisma/client";
 import { NextRequest } from "next/server";
+import { createApiHandler } from "@/lib/api-guard";
 import {
   errorResponse,
   getErrorMessage,
   successResponse,
-  validationErrorResponse,
 } from "@/lib/api-response";
 import { notifyZoneStaffForNewReport } from "@/lib/cleaning-service";
 import { prisma } from "@/lib/db";
 import { getMemberReportsPage, InvalidCursorError } from "@/lib/member-reports";
 import { fullReportInclude, serializeCleaningReport } from "@/lib/post-serializer";
 import { publishRealtimeEvent } from "@/lib/realtime-bus";
+import {
+  REPORT_WRITE_BODY_LIMITS,
+  REPORT_WRITE_RATE_LIMITS,
+} from "@/lib/report-write-policies";
 import { authenticateRequest } from "@/lib/server-auth";
 import {
   createCleaningReportSchema,
@@ -209,99 +213,84 @@ export async function GET(request: NextRequest) {
   }
 }
 
-export async function POST(request: NextRequest) {
-  const auth = await authenticateRequest(request, ["MEMBER", "ADMIN"]);
-  if (auth.error) return auth.error;
+export const POST = createApiHandler({
+  roles: ["MEMBER", "ADMIN"],
+  blockSuspended: true,
+  rateLimit: REPORT_WRITE_RATE_LIMITS.create,
+  bodySchema: createCleaningReportSchema,
+  maxBodyBytes: REPORT_WRITE_BODY_LIMITS.create,
+  handler: async ({ auth, body }) => {
+    try {
+      const zone = await prisma.campusZone.findUnique({
+        where: { id: body.zoneId },
+        select: { id: true, code: true, isActive: true },
+      });
 
-  if (auth.rawUser.isSuspended) {
-    return errorResponse(
-      "ACCOUNT_SUSPENDED",
-      "Your account is currently suspended in read-only mode.",
-      403,
-    );
-  }
+      if (!zone || !zone.isActive) {
+        return errorResponse(
+          "INVALID_ZONE",
+          "Select an active campus zone or building.",
+          400,
+          { zoneId: ["Selected campus zone is unavailable"] },
+        );
+      }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse("INVALID_JSON", "Request body must be valid JSON.", 400);
-  }
+      const created = await prisma.cleaningReport.create({
+        data: {
+          reporterId: auth.user.id,
+          zoneId: body.zoneId,
+          floor: body.floor,
+          spotDetail: body.spotDetail,
+          category: body.category,
+          urgency: body.urgency,
+          title: body.title,
+          description: body.description,
+          beforePhotos: body.beforePhotos,
+          status: "OPEN",
+        },
+        include: fullReportInclude,
+      });
 
-  const parsed = createCleaningReportSchema.safeParse(body);
-  if (!parsed.success) return validationErrorResponse(parsed.error);
+      publishRealtimeEvent({
+        type: "community:post_created",
+        payload: {
+          postId: created.id,
+          zoneId: created.zoneId,
+          category: created.category,
+          urgency: created.urgency,
+        },
+      });
+      publishRealtimeEvent({
+        type: "admin:updated",
+        payload: { scope: "reports" },
+      });
 
-  try {
-    const data = parsed.data;
-    const zone = await prisma.campusZone.findUnique({
-      where: { id: data.zoneId },
-      select: { id: true, code: true, isActive: true },
-    });
+      void notifyZoneStaffForNewReport({
+        reportId: created.id,
+        zoneId: created.zoneId,
+        zoneCode: zone.code,
+        floor: created.floor,
+        title: created.title,
+        urgency: created.urgency,
+        reporterId: auth.user.id,
+      });
 
-    if (!zone || !zone.isActive) {
+      return successResponse(
+        {
+          report: serializeCleaningReport(created, {
+            userId: auth.user.id,
+            role: auth.user.role,
+          }),
+        },
+        201,
+      );
+    } catch (error) {
+      console.error("Failed to create cleaning report:", getErrorMessage(error));
       return errorResponse(
-        "INVALID_ZONE",
-        "Select an active campus zone or building.",
-        400,
-        { zoneId: ["Selected campus zone is unavailable"] },
+        "REPORT_CREATE_FAILED",
+        "Unable to submit cleaning report.",
+        500,
       );
     }
-
-    const created = await prisma.cleaningReport.create({
-      data: {
-        reporterId: auth.user.id,
-        zoneId: data.zoneId,
-        floor: data.floor,
-        spotDetail: data.spotDetail,
-        category: data.category,
-        urgency: data.urgency,
-        title: data.title,
-        description: data.description,
-        beforePhotos: data.beforePhotos,
-        status: "OPEN",
-      },
-      include: fullReportInclude,
-    });
-
-    publishRealtimeEvent({
-      type: "community:post_created",
-      payload: {
-        postId: created.id,
-        zoneId: created.zoneId,
-        category: created.category,
-        urgency: created.urgency,
-      },
-    });
-    publishRealtimeEvent({
-      type: "admin:updated",
-      payload: { scope: "reports" },
-    });
-
-    void notifyZoneStaffForNewReport({
-      reportId: created.id,
-      zoneId: created.zoneId,
-      zoneCode: zone.code,
-      floor: created.floor,
-      title: created.title,
-      urgency: created.urgency,
-      reporterId: auth.user.id,
-    });
-
-    return successResponse(
-      {
-        report: serializeCleaningReport(created, {
-          userId: auth.user.id,
-          role: auth.user.role,
-        }),
-      },
-      201,
-    );
-  } catch (error) {
-    console.error("Failed to create cleaning report:", getErrorMessage(error));
-    return errorResponse(
-      "REPORT_CREATE_FAILED",
-      "Unable to submit cleaning report.",
-      500,
-    );
-  }
-}
+  },
+});
