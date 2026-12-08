@@ -151,7 +151,7 @@ export function WelcomeScreen({
     return (
       <>
         <div className="md:hidden">
-          <MobileWelcomeSkeleton showApkPlaceholder />
+          <MobileWelcomeSkeleton />
         </div>
         <DesktopWelcomeSkeleton />
       </>

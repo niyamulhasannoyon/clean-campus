@@ -2,10 +2,7 @@
 
 import { ArrowRight, GraduationCap } from "lucide-react";
 import Link from "next/link";
-import {
-  MobileApkWelcomeCard,
-  MobileHeaderApkPill,
-} from "@/components/download/mobile-apk-card";
+import { MobileHeaderApkPill } from "@/components/download/mobile-apk-card";
 import { useLanguage } from "@/components/i18n/language-provider";
 import { GradientBlob, TabVisibilityWatcher } from "@/components/marketing/gradient-blob";
 import { SmartMinimalHeader } from "@/components/mobile/minimal-header";
@@ -126,8 +123,6 @@ export function SignInPrompt({ className = "" }: { className?: string }) {
 
 export function NativeWelcome({
   showApkDownload = false,
-  apkVersion = null,
-  apkSizeBytes = null,
   apkFileName = null,
   apkAvailable = false,
 }: {
@@ -151,43 +146,25 @@ export function NativeWelcome({
           subtitle={lang === "bn" ? "ক্যাম্পাস · লাইভ" : "Campus · Live"}
           maxWidthClass="max-w-5xl"
           bgClassName="bg-ledger-surface/90 backdrop-blur-md"
-          extraRight={showApkDownload ? <MobileHeaderApkPill /> : undefined}
+          extraRight={
+            showApkDownload ? (
+              <MobileHeaderApkPill
+                apkAvailable={apkAvailable}
+                apkFileName={apkFileName}
+              />
+            ) : undefined
+          }
         />
 
-        <main
-          className={`mx-auto flex w-full max-w-[29rem] flex-1 flex-col justify-center px-6 ${
-            showApkDownload ? "py-5" : "py-8"
-          }`}
-        >
-          <h1
-            className={`${
-              showApkDownload ? "mb-5" : "mb-7"
-            } text-[2.25rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ledger-ink text-balance sm:text-[2.5rem]`}
-          >
+        <main className="mx-auto flex w-full max-w-[29rem] flex-1 flex-col justify-center px-6 py-8">
+          <h1 className="mb-7 text-[2.25rem] font-extrabold leading-[1.18] tracking-[-0.025em] text-ledger-ink text-balance sm:text-[2.5rem]">
             {t.welcome.whoAreYou}
           </h1>
 
           <RoleChoiceCards />
-
-          {showApkDownload ? (
-            <div className="mt-5">
-              <MobileApkWelcomeCard
-                apkVersion={apkVersion}
-                apkSizeBytes={apkSizeBytes}
-                apkFileName={apkFileName}
-                apkAvailable={apkAvailable}
-              />
-            </div>
-          ) : null}
         </main>
 
-        <footer
-          className={`px-6 pt-3 text-center ${
-            showApkDownload
-              ? "pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]"
-              : "pb-[max(2.25rem,env(safe-area-inset-bottom,0px))]"
-          }`}
-        >
+        <footer className="px-6 pt-3 pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] text-center">
           <SignInPrompt />
         </footer>
       </div>

@@ -88,20 +88,48 @@ function ApkActionButtons({
   );
 }
 
-export function MobileHeaderApkPill() {
+export function MobileHeaderApkPill({
+  apkAvailable = true,
+  apkFileName = null,
+}: {
+  apkAvailable?: boolean;
+  apkFileName?: string | null;
+}) {
   const { t } = useLanguage();
+  const notifyDownloadStart = useApkDownloadToast();
+
+  const pillContent = (
+    <span className="inline-flex h-7 items-center justify-center gap-1 rounded-full border border-ledger-glassBorder bg-ledger-forest/10 px-2.5 text-[11px] font-bold text-ledger-accentInk">
+      <Download size={12} aria-hidden="true" />
+      <span>APK</span>
+    </span>
+  );
+
+  const sharedClassName =
+    "flex min-h-[40px] items-center justify-center px-1 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-ringFocus";
+
+  if (apkAvailable) {
+    return (
+      <a
+        href="/api/download/apk"
+        download={apkFileName ?? undefined}
+        aria-label={t.download.downloadBtn}
+        onClick={notifyDownloadStart}
+        className={sharedClassName}
+      >
+        {pillContent}
+      </a>
+    );
+  }
 
   return (
     <Link
       href="/download"
       aria-label={t.nav.downloadApk}
       onClick={() => void triggerHaptic("light")}
-      className="flex min-h-[40px] items-center justify-center px-1 transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-ringFocus"
+      className={sharedClassName}
     >
-      <span className="inline-flex h-7 items-center justify-center gap-1 rounded-full border border-ledger-glassBorder bg-ledger-forest/10 px-2.5 text-[11px] font-bold text-ledger-accentInk">
-        <Download size={12} aria-hidden="true" />
-        <span>APK</span>
-      </span>
+      {pillContent}
     </Link>
   );
 }
