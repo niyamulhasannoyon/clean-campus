@@ -28,7 +28,7 @@ export function useWebOnlyApkPrompt(): boolean {
   return show;
 }
 
-function useApkDownloadToast(): () => void {
+export function useApkDownloadToast(): () => void {
   const { t } = useLanguage();
   const { showToast } = useToast();
 

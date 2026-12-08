@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { useApkDownloadToast } from "@/components/download/mobile-apk-card";
 import { useLanguage } from "@/components/i18n/language-provider";
 import {
   GradientBlob,
@@ -128,6 +129,7 @@ export function WelcomeScreen({
   const resolvedApkAvailable = apkAvailable ?? Boolean(apkVersion);
   const { user, loading } = useAuth();
   const { lang, t } = useLanguage();
+  const notifyDownloadStart = useApkDownloadToast();
   const router = useRouter();
   const didRedirectRef = useRef(false);
   const [infoModal, setInfoModal] = useState<InfoModalType>(null);
@@ -217,18 +219,30 @@ export function WelcomeScreen({
                   {lang === "bn" ? "ক্যাম্পাস জোন" : "Zones"}
                 </a>
               ) : null}
-              <Link
-                href="/download"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas/70 px-3 text-xs font-semibold text-ledger-ink transition hover:border-ledger-tealLink/40 hover:bg-ledger-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-tealLink"
-              >
-                <Download size={13} aria-hidden="true" />
-                <span>{t.nav.downloadApk}</span>
-                {apkVersion ? (
-                  <span className="rounded-md bg-ledger-teal/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ledger-tealLink">
-                    {apkVersion}
-                  </span>
-                ) : null}
-              </Link>
+              {resolvedApkAvailable ? (
+                <a
+                  href="/api/download/apk"
+                  download={apkFileName ?? undefined}
+                  onClick={notifyDownloadStart}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas/70 px-3 text-xs font-semibold text-ledger-ink transition hover:border-ledger-tealLink/40 hover:bg-ledger-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-tealLink"
+                >
+                  <Download size={13} aria-hidden="true" />
+                  <span>{t.nav.downloadApk}</span>
+                  {apkVersion ? (
+                    <span className="rounded-md bg-ledger-teal/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-ledger-tealLink">
+                      {apkVersion}
+                    </span>
+                  ) : null}
+                </a>
+              ) : (
+                <Link
+                  href="/download"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-ledger-border bg-ledger-canvas/70 px-3 text-xs font-semibold text-ledger-ink transition hover:border-ledger-tealLink/40 hover:bg-ledger-recessed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ledger-tealLink"
+                >
+                  <Download size={13} aria-hidden="true" />
+                  <span>{t.nav.downloadApk}</span>
+                </Link>
+              )}
               <Link
                 href="/login"
                 className="inline-flex min-h-[38px] items-center rounded-xl bg-[var(--teal-card)] px-3.5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--teal-card-hover)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal-link)]"
@@ -262,15 +276,8 @@ export function WelcomeScreen({
                   <RoleChoiceCards showHoverArrow />
                 </div>
 
-                <div className="eco-fade-up mt-5 flex flex-wrap items-center justify-between gap-3 max-w-[29rem]">
+                <div className="eco-fade-up mt-5 max-w-[29rem]">
                   <SignInPrompt />
-                  <Link
-                    href="/download"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold text-ledger-muted transition hover:bg-ledger-recessed hover:text-ledger-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--teal-link)]"
-                  >
-                    <Download size={13} aria-hidden="true" />
-                    <span>{t.welcome.downloadApk}</span>
-                  </Link>
                 </div>
 
                 <ul className="eco-fade-up mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-ledger-border/70 pt-5 text-xs font-medium text-ledger-secondary">
@@ -531,13 +538,6 @@ export function WelcomeScreen({
               aria-label="Footer"
               className="flex flex-wrap items-center gap-1 text-xs font-medium text-ledger-secondary"
             >
-              <Link
-                href="/download"
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 transition hover:bg-ledger-recessed hover:text-ledger-ink"
-              >
-                <Download size={13} aria-hidden="true" />
-                <span>{t.nav.downloadApk}</span>
-              </Link>
               <button
                 type="button"
                 onClick={() => setInfoModal("support")}
