@@ -10,7 +10,7 @@ import {
 
 describe("createOneTimeTokenService", () => {
   it("issues and consumes an android_oauth token with 60s TTL and opaque 43-char code", async () => {
-    let currentNow = 1_700_000_000_000;
+    const currentNow = 1_700_000_000_000;
     const store = new InMemoryOneTimeTokenStore(() => currentNow);
     const service = createOneTimeTokenService({ store, now: () => currentNow });
 
