@@ -23,6 +23,7 @@ import { ImageLightbox } from "@/components/ui/image-lightbox";
 import { useToast } from "@/components/ui/toast";
 import { apiFetch } from "@/lib/api-client";
 import { getCategoryMeta } from "@/lib/i18n";
+import { getResponsiveImageProps, optimizeImageUrl } from "@/lib/image-url";
 import type { ReportStatus, UrgencyLevel } from "@/types/campus";
 
 export function CleaningReportsSection({
@@ -322,7 +323,9 @@ export function CleaningReportsSection({
                           type="button"
                           onClick={() =>
                             setLightboxData({
-                              images: r.beforePhotos,
+                              images: r.beforePhotos.map((photo) =>
+                                optimizeImageUrl(photo, "lightbox"),
+                              ),
                               index: idx,
                               title: `${r.title} (Before)`,
                             })
@@ -331,7 +334,7 @@ export function CleaningReportsSection({
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={src}
+                            {...getResponsiveImageProps(src, "thumb")}
                             alt="Before"
                             className="h-full w-full object-cover"
                           />
@@ -351,7 +354,9 @@ export function CleaningReportsSection({
                           type="button"
                           onClick={() =>
                             setLightboxData({
-                              images: r.afterPhotos,
+                              images: r.afterPhotos.map((photo) =>
+                                optimizeImageUrl(photo, "lightbox"),
+                              ),
                               index: idx,
                               title: `${r.title} (After)`,
                             })
@@ -360,7 +365,7 @@ export function CleaningReportsSection({
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={src}
+                            {...getResponsiveImageProps(src, "thumb")}
                             alt="After"
                             className="h-full w-full object-cover"
                           />
