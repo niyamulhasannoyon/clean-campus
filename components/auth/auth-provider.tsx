@@ -78,16 +78,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void closeExternalBrowser();
       try {
         const parsed = new URL(rawUrl);
-        const token = parsed.searchParams.get("token");
+        const code = parsed.searchParams.get("code")?.trim();
         const avatarUrl = parsed.searchParams.get("avatarUrl");
         const error = parsed.searchParams.get("error");
-        const rawRedirect = parsed.searchParams.get("redirect");
-        const safeRedirect =
-          rawRedirect &&
-          rawRedirect.startsWith("/") &&
-          !rawRedirect.startsWith("//")
-            ? rawRedirect
-            : "/dashboard/member";
         if (avatarUrl) {
           void apiFetch<{ user: User }>("/api/profile", {
             method: "PATCH",
@@ -97,14 +90,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setUser(result.data.user);
             }
           });
-        } else if (token) {
-          void saveSessionToken(token).then(() =>
-            refresh().then(() => {
+        } else if (code) {
+          void apiFetch<{ user: User; token: string; redirect: string }>(
+            "/api/auth/exchange",
+            {
+              method: "POST",
+              body: JSON.stringify({ code }),
+            },
+          ).then(async ({ response, result }) => {
+            if (response.ok && result.success && result.data) {
+              await saveSessionToken(result.data.token);
+              setUser(result.data.user);
+              const rawRedirect = result.data.redirect;
+              const safeRedirect =
+                rawRedirect &&
+                rawRedirect.startsWith("/") &&
+                !rawRedirect.startsWith("//")
+                  ? rawRedirect
+                  : "/dashboard/member";
               if (typeof window !== "undefined") {
                 window.location.replace(safeRedirect);
               }
-            }),
-          );
+            } else if (typeof window !== "undefined") {
+              const errorCode =
+                !result.success && result.error?.code
+                  ? result.error.code
+                  : "oauth_exchange_failed";
+              window.location.replace(
+                `/login?error=${encodeURIComponent(errorCode)}`,
+              );
+            }
+          });
         } else if (error && typeof window !== "undefined") {
           window.location.replace(`/login?error=${encodeURIComponent(error)}`);
         }

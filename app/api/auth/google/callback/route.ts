@@ -20,6 +20,7 @@ import {
   verifyGoogleOAuthStateToken,
   type GoogleOAuthMode,
 } from "@/lib/google-oauth";
+import { getOneTimeTokenService } from "@/lib/one-time-token";
 import { authenticateRequest } from "@/lib/server-auth";
 
 interface GoogleTokenResponse {
@@ -237,17 +238,23 @@ export async function GET(request: NextRequest) {
       return redirectWithError(origin, platform, mode, resolved.errorCode, safeNext);
     }
 
-    const { token, duration } = await createAuthToken(resolved.user, true);
     const destination =
       safeNext ?? getDashboardPathForRole(resolved.user.role);
 
     if (platform === "android") {
+      const { code: exchangeCode } = await getOneTimeTokenService().issue({
+        userId: resolved.user.id,
+        purpose: "android_oauth",
+        redirectPath: destination,
+      });
       const response = buildAndroidAppHandoffResponse(
-        `${ANDROID_APP_CALLBACK_URL}?token=${encodeURIComponent(token)}&redirect=${encodeURIComponent(destination)}`,
+        `${ANDROID_APP_CALLBACK_URL}?code=${encodeURIComponent(exchangeCode)}`,
       );
       clearOAuthCookies(response);
       return response;
     }
+
+    const { token, duration } = await createAuthToken(resolved.user, true);
 
     const response = NextResponse.redirect(new URL(destination, origin));
     clearOAuthCookies(response);

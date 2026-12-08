@@ -89,6 +89,7 @@ const listeners = new Set<EventListener>();
 const connectionListeners = new Set<ConnectionListener>();
 
 let activeSource: EventSource | null = null;
+let isOpeningStream = false;
 let reconnectTimer: number | null = null;
 let subscriberCount = 0;
 let isConnected = false;
@@ -330,51 +331,126 @@ async function openStream() {
   if (
     typeof window === "undefined" ||
     activeSource ||
+    isOpeningStream ||
     subscriberCount <= 0 ||
     !isForegroundActive()
   ) {
     return;
   }
 
-  const token = await getSessionToken();
-  if (subscriberCount <= 0 || activeSource || !isForegroundActive()) return;
+  isOpeningStream = true;
+  try {
+    const token = await getSessionToken();
+    if (subscriberCount <= 0 || activeSource || !isForegroundActive()) return;
 
-  const base = getApiBaseUrl();
-  const url = token
-    ? `${base}/api/realtime/stream?token=${encodeURIComponent(token)}`
-    : `${base}/api/realtime/stream`;
+    const base = getApiBaseUrl();
+    let url = `${base}/api/realtime/stream`;
 
-  const source = new EventSource(url, { withCredentials: true });
-  activeSource = source;
+    if (token) {
+      const ticketResponse = await fetch(`${base}/api/realtime/ticket`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        credentials: "include",
+        cache: "no-store",
+      });
 
-  source.addEventListener("connected", () => {
-    setConnectionState(true);
-  });
-
-  source.addEventListener("message", (evt) => {
-    try {
-      const parsed = JSON.parse(evt.data) as RealtimeEvent;
-      if (parsed && typeof parsed.type === "string") {
-        dispatchRealtimeEvent(parsed);
+      if (!ticketResponse.ok) {
+        if (
+          ticketResponse.status !== 401 &&
+          ticketResponse.status !== 403 &&
+          subscriberCount > 0 &&
+          isForegroundActive() &&
+          reconnectTimer === null
+        ) {
+          const retryAfter = Number(ticketResponse.headers.get("Retry-After"));
+          const delayMs =
+            Number.isFinite(retryAfter) && retryAfter > 0
+              ? retryAfter * 1000
+              : 2500;
+          reconnectTimer = window.setTimeout(() => {
+            reconnectTimer = null;
+            void openStream();
+          }, delayMs);
+        }
+        return;
       }
-    } catch {
-      // Ignore malformed payload
-    }
-  });
 
-  source.onerror = () => {
-    setConnectionState(false);
-    source.close();
-    if (activeSource === source) {
-      activeSource = null;
+      const payload = (await ticketResponse.json()) as {
+        success?: boolean;
+        data?: { ticket?: string };
+      };
+      const ticket = payload?.data?.ticket;
+      if (
+        !ticket ||
+        subscriberCount <= 0 ||
+        activeSource ||
+        !isForegroundActive()
+      ) {
+        return;
+      }
+
+      url = `${base}/api/realtime/stream?ticket=${encodeURIComponent(ticket)}`;
     }
-    if (subscriberCount > 0 && isForegroundActive() && reconnectTimer === null) {
+
+    const source = new EventSource(url, { withCredentials: true });
+    activeSource = source;
+
+    const scheduleReconnect = (delayMs: number) => {
+      setConnectionState(false);
+      source.close();
+      if (activeSource === source) {
+        activeSource = null;
+      }
+      if (
+        subscriberCount > 0 &&
+        isForegroundActive() &&
+        reconnectTimer === null
+      ) {
+        reconnectTimer = window.setTimeout(() => {
+          reconnectTimer = null;
+          void openStream();
+        }, delayMs);
+      }
+    };
+
+    source.addEventListener("connected", () => {
+      setConnectionState(true);
+    });
+
+    source.addEventListener("reconnect", () => {
+      scheduleReconnect(250);
+    });
+
+    source.addEventListener("message", (evt) => {
+      try {
+        const parsed = JSON.parse(evt.data) as RealtimeEvent;
+        if (parsed && typeof parsed.type === "string") {
+          dispatchRealtimeEvent(parsed);
+        }
+      } catch {
+        // Ignore malformed payload
+      }
+    });
+
+    source.onerror = () => {
+      scheduleReconnect(2500);
+    };
+  } catch {
+    if (
+      subscriberCount > 0 &&
+      isForegroundActive() &&
+      reconnectTimer === null
+    ) {
       reconnectTimer = window.setTimeout(() => {
         reconnectTimer = null;
         void openStream();
       }, 2500);
     }
-  };
+  } finally {
+    isOpeningStream = false;
+  }
 }
 
 function closeStream() {
