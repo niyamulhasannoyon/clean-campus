@@ -18,6 +18,7 @@
   font-weight: 400 700;
   font-style: normal;
   font-display: swap;
+  unicode-range: U+0980-09FF, U+200C-200D, U+25CC;
 }
 
 :root {

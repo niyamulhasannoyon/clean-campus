@@ -8,6 +8,7 @@ import { FirebaseAnalytics } from "@/components/analytics/firebase-analytics";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { LanguageProvider } from "@/components/i18n/language-provider";
 import { NativePushBridge } from "@/components/native/native-push-bridge";
+import { NativeSplashBridge } from "@/components/native/native-splash-bridge";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { ToastProvider } from "@/components/ui/toast";
 import "./globals.css";
@@ -16,6 +17,7 @@ const plusJakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-jakarta",
   display: "swap",
+  preload: true,
 });
 
 const ibmPlexMono = IBM_Plex_Mono({
@@ -23,6 +25,7 @@ const ibmPlexMono = IBM_Plex_Mono({
   weight: ["400", "500", "600", "700"],
   variable: "--font-ibm-plex-mono",
   display: "swap",
+  preload: false,
 });
 
 const hindSiliguri = Hind_Siliguri({
@@ -30,6 +33,7 @@ const hindSiliguri = Hind_Siliguri({
   weight: ["400", "500", "600", "700"],
   variable: "--font-hind-siliguri",
   display: "swap",
+  preload: false,
 });
 
 function resolveMetadataBase(): URL {
@@ -125,6 +129,7 @@ export default function RootLayout({
             <ToastProvider>
               <AuthProvider>
                 <FirebaseAnalytics />
+                <NativeSplashBridge />
                 <NativePushBridge />
                 {children}
               </AuthProvider>
